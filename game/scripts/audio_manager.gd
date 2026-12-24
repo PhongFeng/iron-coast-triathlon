@@ -44,6 +44,13 @@ func _ready() -> void:
 	GameState.race_stepped.connect(_after_step)
 	GameState.race_finished.connect(_finished)
 
+func _exit_tree() -> void:
+	_reset()
+	_effects.clear()
+	_voices.clear()
+	_bed = null
+	_outgoing = null
+
 func _player(bus: StringName) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.bus = bus

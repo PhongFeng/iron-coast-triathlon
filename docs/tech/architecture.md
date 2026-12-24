@@ -90,3 +90,16 @@ The [screen specification](../../ui/spec.md) describes the implemented race HUD 
 Each Racer owns its athlete and road bike under Body. Both imports face +Z and turn 180° to follow course −Z. Their shared ground origin keeps the saddle at 0.960 m and shoes aligned with the crank. Swim alone lowers the athlete 25 mm toward the lagoon. Surface overrides isolate kit, frame, gear and skin colors while preserving the authored accents.
 
 The presenter samples SwimStroke, BikePedal and RunSprint at leg distance divided by base speed. BikePedal starts with the left pedal up. The crank follows normalized clip time, pedals counter-rotate and each wheel turns one radian per 0.340 m. TransitionAction follows stage ticks with equipment changes at the prompt times. Only Finish advances Celebrate on presentation time. Manual playback freezes with the presenter during pause.
+
+## Headless teardown
+
+The M3 fixed-FPS reproduction retained AudioStreamPlaybackWAV instances for all three beds and the countdown, horn, run step, bonk and finish WAVs. The count varied with mixer timing. The isolated course and coastal fixtures released their nodes cleanly. Keep packed previews and shader checks local to each suite, free detached models and the preview, and free the mounted main scene before waiting for the mixer.
+
+The test runner samples stream reference counts before playback. After returning to Menu it allows deferred deletion and waits up to five seconds for the mixer to release stopped voices. AudioManager also stops and detaches players and drops runtime caches on tree exit.
+
+Capture combined output until Godot exits. The verifier's JSON report can omit engine warnings. Run the following from the repository root with Godot on PATH. Append `-- --audio-only` to the Godot command and use `--expected 34` for the isolated lifecycle. Add `--fixed-fps 60` before the scene path to stress accelerated shutdown.
+
+```sh
+godot --headless --verbose --path game res://tests/test_runner.tscn >headless.log 2>&1
+python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 170
+```

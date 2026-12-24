@@ -1,7 +1,6 @@
 extends RefCounted
 
 const CourseTests = preload("res://tests/test_course.gd")
-const WATER = preload("res://shaders/coastal_water.gdshader")
 # Representative mounted instance for each import, including both batched props.
 const PROPS := {
 	"aid_station":"Tent550", "coastal_bridge_arch":"BridgeArch", "finish_arch":"FinishArch",
@@ -26,11 +25,10 @@ func run(main: Node) -> Array:
 			model.free()
 	checks.append({"name":"nested_coastal_triangles", "passed":nested})
 
-
 	for label in ["Atlantic", "Lagoon"]:
 		var water := course.get_node_or_null(label) as MeshInstance3D
 		var mat := water.get_active_material(0) as ShaderMaterial if water and water.mesh else null
-		checks.append({"name":"race_water_" + label, "passed":mat != null and mat.shader == WATER
+		checks.append({"name":"race_water_" + label, "passed":mat != null and mat.shader == load("res://shaders/coastal_water.gdshader")
 			and mat.get_shader_parameter("lagoon") == (label == "Lagoon")})
 
 	# Count the mounted hierarchy, including hidden equipment and all MultiMesh copies.

@@ -1,14 +1,40 @@
 extends Node
 
 func _ready() -> void:
+	# Stopped voices can still be owned by the mixer after players detach.
+	var streams := AudioManager.MUSIC.values() + AudioManager._effects.values()
+	var baseline := _stream_refs(streams)
+	var results: Array
+	if "--audio-only" in OS.get_cmdline_user_args():
+		results = preload("res://tests/test_audio_manager.gd").new().run()
+	else:
+		results = _run_all()
+
+	var passed := results.all(func(result): return result.passed)
+	# Cross a complete frame for deferred calls and queued node deletion.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var deadline := Time.get_ticks_msec() + 5000
+	while _stream_refs(streams) != baseline:
+		if Time.get_ticks_msec() >= deadline:
+			push_error("Mixer did not release test streams: %s vs %s" % [_stream_refs(streams), baseline])
+			passed = false
+			break
+		await get_tree().process_frame
+	var summary := {"passed": passed, "total": results.size(), "cases": results}
+	print("SMITHARNESS_TESTS_JSON: " + JSON.stringify(summary))
+	get_tree().quit(0 if passed else 1)
+
+func _stream_refs(streams: Array) -> Array:
+	return streams.map(func(stream: AudioStream): return stream.get_reference_count())
+
+func _run_all() -> Array:
 	var results := []
-	var passed := true
 
 	# 1. Verify Autoloads are live
 	if GameState != null and AudioManager != null:
 		results.append({"name": "autoloads_ready", "passed": true})
 	else:
-		passed = false
 		results.append({"name": "autoloads_ready", "passed": false, "error": "autoloads missing"})
 
 	# 2. Verify main 3D scene instantiates cleanly
@@ -19,12 +45,10 @@ func _ready() -> void:
 		if main is Node3D:
 			results.append({"name": "main_scene_load", "passed": true})
 		else:
-			passed = false
 			results.append({"name": "main_scene_load", "passed": false, "error": "root is not Node3D"})
 			if main:
 				main.free()
 	else:
-		passed = false
 		results.append({"name": "main_scene_load", "passed": false, "error": "failed to load res://scenes/main.tscn"})
 
 	# 3. Verify Compatibility renderer is active for WebGL 2.0
@@ -32,7 +56,6 @@ func _ready() -> void:
 	if method == "gl_compatibility":
 		results.append({"name": "webgl_compatibility_renderer", "passed": true})
 	else:
-		passed = false
 		results.append({"name": "webgl_compatibility_renderer", "passed": false, "error": "renderer is " + str(method)})
 
 	var checks := preload("res://tests/test_race_simulation.gd").new().run()
@@ -42,15 +65,8 @@ func _ready() -> void:
 	if is_instance_valid(main) and main is Node3D:
 		checks.append_array(_race_flow(main))
 		main.free()
-	for result in checks:
-		results.append(result)
-		passed = passed and result.passed
-
-	# Let the mixer release the voices stopped by the accelerated replays.
-	await get_tree().create_timer(0.3).timeout
-	var summary := {"passed": passed, "total": results.size(), "cases": results}
-	print("SMITHARNESS_TESTS_JSON: " + JSON.stringify(summary))
-	get_tree().quit(0 if passed else 1)
+	results.append_array(checks)
+	return results
 
 func _key(main: Node, code: Key, down := true, echo := false) -> void:
 	var event := InputEventKey.new()

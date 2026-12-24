@@ -1,10 +1,9 @@
 extends RefCounted
 
-const Preview = preload("res://scenes/course/course_preview.tscn")
 const Features = preload("res://scripts/course/course_features.gd")
 
 func run() -> Array:
-	var preview := Preview.instantiate()
+	var preview := (load("res://scenes/course/course_preview.tscn") as PackedScene).instantiate()
 	var course = preview.get_node("CoastalCourse")
 	# Tests may run during the scene tree's ready notification.
 	course._ready()
@@ -62,7 +61,7 @@ func run() -> Array:
 	for water in ["Atlantic", "Lagoon"]:
 		var surface := course.get_node(water) as MeshInstance3D
 		var mat := surface.material_override as ShaderMaterial
-		valid = mat != null and mat.shader == preload("res://shaders/coastal_water.gdshader")
+		valid = mat != null and mat.shader == load("res://shaders/coastal_water.gdshader")
 		valid = valid and mat.get_shader_parameter("lagoon") == (water == "Lagoon")
 		results.append({"name": "water_" + water, "passed": valid and triangles(surface) > 1000})
 	var triangles := triangles(course)

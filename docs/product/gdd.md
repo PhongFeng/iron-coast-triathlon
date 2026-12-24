@@ -6,26 +6,26 @@ Race five rivals from the buoy line to the promenade arch. The fastest elapsed t
 
 | Stage | Course distance | Base speed (m/s) | Acceleration and braking (m/s²) | Decision |
 |---|---|---:|---:|---|
-| Swim | 0–300 m | 2.4 | 1.2 | Match strokes and anticipate currents |
+| Swim | 0–300 m | 6.2 | 3.1 | Match strokes and anticipate currents |
 | T1 | 300 m | 0 | instant stop | Remove goggles, helmet on, mount |
-| Bike | 300–1400 m | 12 | 3 | Match cadence, follow a wheel and pass on descent |
+| Bike | 300–1400 m | 12.1 | 3.6 | Match cadence, follow a wheel and pass on descent |
 | T2 | 1400 m | 0 | instant stop | Dismount, helmet off, shoes on |
-| Run | 1400–2000 m | 5 | 2 | Match footfalls and save a final kick |
+| Run | 1400–2000 m | 9.5 | 4.2 | Match footfalls and save a final kick |
 | Finish | 2000 m | 0 | instant stop | Compare five splits, medal and place |
 
 Auto-advance at Steady. Hold W/Up for Push, Shift for Sprint, S/Down to Ease (Ease overrides Sprint overrides Push). Hold A/D or Left/Right to steer at 3 m/s within ±3 m. Opposing directions cancel. Athletes can overlap and never block. Tap Space for rhythm or a prompted beat, hold E to draft and tap F to kick. Esc pauses. A three-second countdown precedes the clock. See [HUD and focus](../../ui/spec.md).
 
 ## Effort and heart rate
 
-Start at 100 stamina and 100 bpm. Clamp stamina to 0–100. Apply the active row every moving tick. Heart rate is a lagging indicator of effort, never a second speed penalty. Move toward the target by 8 bpm/s rising or 5 bpm/s falling. Transitions freeze stamina and lower HR toward 100 at 5 bpm/s.
+Start at 100 stamina and 100 bpm. Clamp stamina to 0–100. Apply the active row every moving tick. Heart rate is a lagging indicator of effort, never a second speed penalty. Move toward the target by 12 bpm/s rising or 8 bpm/s falling. Transitions freeze stamina and lower HR toward 100 at 8 bpm/s.
 
 | Effort | Speed factor | Stamina/s | Target bpm |
 |---|---:|---:|---:|
-| Ease | 0.78 | +1.50 | 110 |
-| Steady | 1.00 | +0.12 | 140 |
-| Push | 1.10 | −0.25 | 162 |
-| Sprint | 1.20 | −2.50 | 182 |
-| Final kick | 1.30 | −2.00 | 190 |
+| Ease | 0.78 | +2.25 | 110 |
+| Steady | 1.00 | +0.20 | 140 |
+| Push | 1.10 | −0.42 | 162 |
+| Sprint | 1.20 | −4.00 | 182 |
+| Final kick | 1.30 | −3.25 | 190 |
 | Bonk | 0.60 | +3.00 | 105 |
 
 | Zone | bpm (lower bound inclusive) | HUD advice |
@@ -56,22 +56,31 @@ Use fixed lane offsets from the start. Multiply the Steady base by the listed di
 
 | Rival | Lane m | Swim | Bike | Run | T1 / T2 points | Kick m |
 |---|---:|---:|---:|---:|---:|---:|
-| Mara Vale, Strong Swimmer | −2.5 | 1.19 | 1.02 | 1.01 | 5 / 3 | 1960 |
-| Ivo Reed, Aero Cyclist | −1.25 | 1.02 | 1.20 | 1.04 | 4 / 4 | 1950 |
-| Sol Chen, Marathon Closer | 0 | 0.99 | 1.06 | 1.18 | 3 / 6 | 1900 |
-| Nia Park, Balanced Pro | +1.25 | 1.12 | 1.13 | 1.12 | 6 / 6 | 1910 |
-| Theo Bay, Tactical Pacer | +2.5 | 0.96 | 1.00 | 0.97 | 2 / 2 | 1980 |
+| Mara Vale, Strong Swimmer | −2.5 | 1.21 | 1.02 | 0.96 | 5 / 3 | 1960 |
+| Ivo Reed, Aero Cyclist | −1.25 | 1.00 | 1.21 | 1.03 | 4 / 4 | 1950 |
+| Sol Chen, Marathon Closer | 0 | 0.975 | 1.04 | 1.21 | 3 / 6 | 1900 |
+| Nia Park, Balanced Pro | +1.25 | 1.14 | 1.16 | 1.14 | 6 / 6 | 1910 |
+| Theo Bay, Tactical Pacer | +2.5 | 0.97 | 1.01 | 0.96 | 2 / 2 | 1980 |
 
 ## Time medals and validation
 
-Award the first inclusive cutoff met using raw ticks. Gold ≤ 5:20 (19200), Silver ≤ 5:40 (20400), Bronze ≤ 5:55 (21300). Slower times receive Finisher. No timeout.
+For `iron_coast_v2`, award the first inclusive cutoff met using raw ticks. Gold ≤ 3:10 (11,400), Silver ≤ 3:25 (12,300), Bronze ≤ 3:40 (13,200). Slower times receive Finisher. No timeout. The v1 thresholds were 5:20, 5:40 and 5:55.
 
-Run `python3 docs/product/pace_check.py` from repo root. This solo reference integrates acceleration and slope at 60 Hz, rounds each crossing up to a whole tick and includes both transitions. All three stay central without drafting or collecting items.
+Run `python3 docs/product/pace_check.py` from the repo root to reproduce v2 splits and check both sides of every medal boundary. Godot replays at 60 Hz supplied the following measurements, including place among six racers. Splits are ticks, stamina is measured at Finish and the countdown is excluded. All three strategies stay central without drafting or pickups.
 
-| Strategy | Swim | T1 | Bike | T2 | Run | Total ticks | Time | Medal |
-|---|---:|---:|---:|---:|---:|---:|---|---|
-| Baseline, Steady and no taps | 7570 | 330 | 5652 | 330 | 7275 | 21157 | 5:52.617 | Bronze |
-| Clean, Steady except Push on Bike, perfect transitions only | 7570 | 132 | 5122 | 132 | 7247 | 20203 | 5:36.717 | Silver |
-| Optimized, all beats on time, Push until 1800 m, Steady to 1900 m then kick | 6393 | 132 | 4759 | 132 | 6070 | 17486 | 4:51.433 | Gold |
+- Baseline stays at Steady and skips all prompts.
+- Clean pushes only on Bike and hits both transitions perfectly.
+- Optimized hits every beat and transition perfectly, pushes to 1800 m, holds Steady to 1900 m and kicks to Finish.
 
-Baseline clears Bronze by 2.383 s. Clean clears Silver by 197 ticks. Optimized ends at 10 stamina with 28.567 s of Gold margin. This is an attainable route, not a theoretical record.
+| Course | Strategy | Swim | T1 | Bike | T2 | Run | Total ticks | Time | Stamina | Place | Medal |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|---:|---|
+| v1 | Baseline | 7570 | 330 | 5652 | 330 | 7275 | 21157 | 5:52.617 | 100 | 5 | Bronze |
+| v1 | Clean | 7570 | 132 | 5122 | 132 | 7247 | 20203 | 5:36.717 | 93.15 | 5 | Silver |
+| v1 | Optimized | 6393 | 132 | 4759 | 132 | 6070 | 17486 | 4:51.433 | 10.00 | 1 | Gold |
+| v2 | Baseline | 2967 | 330 | 5586 | 330 | 3857 | 13070 | 3:37.833 | 100 | 5 | Bronze |
+| v2 | Clean | 2967 | 132 | 5062 | 132 | 3831 | 12124 | 3:22.067 | 77.34 | 4 | Silver |
+| v2 | Optimized | 2518 | 132 | 4700 | 132 | 3218 | 10700 | 2:58.333 | 11.53 | 1 | Gold |
+
+Optimized v2 spends 41.967 s swimming, 78.333 s cycling, 53.633 s running and 4.400 s in transitions. Bike takes 43.9% of the clock, up from 27.2% in v1, keeping time for drafting and passes. Swim drops from 36.6% to 23.5% and Run from 34.7% to 30.1%. Higher effort costs leave a similar reserve after the kick.
+
+With the player easing to let the field finish, Balanced Pro clocks 10,957 ticks, Aero Cyclist 11,702, Marathon Closer 11,853, Strong Swimmer 12,308 and Tactical Pacer 13,103. The optimized route wins by 257 ticks. The Closer enters Bike 26 ticks ahead of baseline in the center lane, offering an early draft.

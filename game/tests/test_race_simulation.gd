@@ -82,9 +82,9 @@ func _movement() -> void:
 		var base := _speed(stage, 0)
 		check("rhythm_and_spam_" + C.STAGES[stage], _speed(stage, C.PERIOD[stage]) > base
 			and _speed(stage, 5) < base)
-	check("current", _speed(S.SWIM, 0, {"current": -0.1}) < 2.4 and _speed(S.SWIM, 0, {"current": 0.1}) > 2.4)
-	check("slope", is_equal_approx(_speed(S.BIKE, 0, {"grade": 0.04}), 10.56)
-		and is_equal_approx(_speed(S.BIKE, 0, {"grade": -0.04}), 13.44))
+	check("current", _speed(S.SWIM, 0, {"current": -0.1}) < 6.2 and _speed(S.SWIM, 0, {"current": 0.1}) > 6.2)
+	check("slope", is_equal_approx(_speed(S.BIKE, 0, {"grade": 0.04}), 10.648)
+		and is_equal_approx(_speed(S.BIKE, 0, {"grade": -0.04}), 13.552))
 	var race := sim.reset()
 	for t in 180:
 		sim.step(race)
@@ -96,6 +96,12 @@ func _movement() -> void:
 	race.phase = "PLAYING"
 	sim.step(race)
 	check("tie_by_id", race.player.rank == 1 and race.rivals.back().rank == 6)
+	check("hr_rise", is_equal_approx(race.player.hr_bpm, 100.2))
+	var resting := _fixture(S.T1, 300)
+	resting.player.hr_bpm = 160
+	for t in 60:
+		sim.step(resting)
+	check("transition_recovery", is_equal_approx(resting.player.hr_bpm, 152) and resting.player.stamina == 100)
 	check("zones", [C.zone(119), C.zone(120), C.zone(135), C.zone(150), C.zone(170)] == [1,2,3,4,5])
 
 func _sprint_cost(draft: bool) -> float:
@@ -112,7 +118,7 @@ func _sprint_cost(draft: bool) -> float:
 func _drafting() -> void:
 	var solo := _sprint_cost(false)
 	var aligned := _sprint_cost(true)
-	check("draft_saves_45_percent", is_equal_approx(solo, 2.5)
+	check("draft_saves_45_percent", is_equal_approx(solo, 4.0)
 		and is_equal_approx((solo - aligned) / solo, 0.45))
 	for pair in [[1.5, 1.0], [9.5, -1.0], [1.49, 0], [9.51, 0], [5, 1.01]]:
 		var race := _fixture(S.BIKE, 400)
@@ -121,7 +127,7 @@ func _drafting() -> void:
 		lead.progress_m = 400 + pair[0]
 		lead.lateral_offset = pair[1]
 		sim.step(race, {"draft": true, "sprint": true})
-		var cost := (100 - race.player.stamina) * 60 / 2.5
+		var cost := (100 - race.player.stamina) * 60 / 4.0
 		check("draft_" + str(pair), is_equal_approx(cost, 0.55 if pair[1] in [1.0, -1.0] else 1.0))
 	var race := _fixture(S.BIKE, 400)
 	var lead := race.rivals[0]
@@ -143,7 +149,7 @@ func _drafting() -> void:
 	check("slingshot", p.boost_ticks == 179 and p.charge_ticks == 0)
 	for t in 179:
 		sim.step(race, {"draft": true})
-	check("slingshot_speed", is_equal_approx(p.speed_mps, 12.0 * 1.15))
+	check("slingshot_speed", is_equal_approx(p.speed_mps, C.BASE[S.BIKE] * 1.15))
 	check("cooldown", p.cooldown_ticks == 300 and p.charge_ticks == 0)
 
 func _resources() -> void:
@@ -159,7 +165,7 @@ func _resources() -> void:
 			var hit: bool = offset == 0.75
 			check("aid_%d_offset_%.2f" % [marker.x, offset],
 				athlete.pickup_mask == ((1 << i) if hit else 0)
-				and is_equal_approx(athlete.stamina, 65.002 if hit else 50.002))
+				and is_equal_approx(athlete.stamina, (65.0 if hit else 50.0) + 0.2 / 60))
 	var tired := _fixture(S.RUN, 1800)
 	tired.player.stamina = 29.99
 	sim.step(tired, {"edges": ["kick"]})
@@ -193,7 +199,7 @@ func _resources() -> void:
 	p.progress_m = 1579.99
 	p.leg_distance = 179.99
 	sim.step(race)
-	check("single_use_gel", p.pickup_mask == 4 and is_equal_approx(after, 25.002) and p.stamina < 26)
+	check("single_use_gel", p.pickup_mask == 4 and is_equal_approx(after, 25.0 + 0.2 / 60) and p.stamina < 26)
 
 func _finish(frame: Dictionary) -> RaceSimulation.RaceState:
 	var race := sim.reset(42)
@@ -254,21 +260,52 @@ func _finishes() -> void:
 			stages.append(row[3])
 	var clean := _paced(false)
 	var optimized := _paced(true)
-	check("m2_clock_and_pb", Engine.physics_ticks_per_second == 60 and C.HZ == 60
-		and C.COURSE_ID == "iron_coast_v1" and neutral.course_id == "iron_coast_v1")
-	check("baseline_result", neutral.elapsed_ticks == 21157 and p.finish_ticks == 21157 and neutral.medal == "Bronze")
-	check("clean_result", clean.elapsed_ticks == 20203 and clean.player.finish_ticks == 20203 and clean.medal == "Silver")
-	check("optimized_result", optimized.elapsed_ticks == 17486 and optimized.player.finish_ticks == 17486 and optimized.medal == "Gold")
-	check("baseline_splits", p.splits_ticks == [7570, 330, 5652, 330, 7275])
-	check("clean_splits", clean.player.splits_ticks == [7570, 132, 5122, 132, 7247])
-	check("optimized_splits", optimized.player.splits_ticks == [6393, 132, 4759, 132, 6070])
+	check("v2_clock_and_pb", Engine.physics_ticks_per_second == 60 and C.HZ == 60
+		and C.COURSE_ID == "iron_coast_v2" and neutral.course_id == "iron_coast_v2")
+	check("baseline_result", neutral.elapsed_ticks == 13070 and p.finish_ticks == 13070 and neutral.medal == "Bronze")
+	check("clean_result", clean.elapsed_ticks == 12124 and clean.player.finish_ticks == 12124 and clean.medal == "Silver")
+	check("optimized_result", optimized.elapsed_ticks == 10700 and optimized.player.finish_ticks == 10700 and optimized.medal == "Gold")
+	check("baseline_splits", p.splits_ticks == [2967, 330, 5586, 330, 3857])
+	check("clean_splits", clean.player.splits_ticks == [2967, 132, 5062, 132, 3831])
+	check("optimized_splits", optimized.player.splits_ticks == [2518, 132, 4700, 132, 3218])
 	check("stage_order_and_clock", stages == [0,1,2,3,4,5] and p.splits_ticks.size() == 5
 		and p.splits_ticks.reduce(func(a,b): return a+b) == p.finish_ticks and neutral.medal == "Bronze")
-	check("medal_cutoffs", C.medal(19200) == "Gold" and C.medal(19201) == "Silver"
-		and C.medal(20400) == "Silver" and C.medal(20401) == "Bronze"
-		and C.medal(21300) == "Bronze" and C.medal(21301) == "Finisher")
+	check("course_boundaries", C.START == [0.0, 300.0, 300.0, 1400.0, 1400.0, 2000.0])
+	for attempt in [neutral, clean, optimized]:
+		var durations: Array = attempt.player.splits_ticks
+		check("split_total_" + attempt.medal, durations.size() == 5
+			and durations.reduce(func(a,b): return a+b) == attempt.elapsed_ticks)
+	var legs := optimized.player.splits_ticks
+	check("optimized_bands", legs[0] >= 40*C.HZ and legs[0] <= 45*C.HZ
+		and legs[2] >= 75*C.HZ and legs[2] <= 85*C.HZ and legs[4] >= 50*C.HZ and legs[4] <= 60*C.HZ
+		and legs[1]+legs[3] >= 4*C.HZ and legs[1]+legs[3] <= 6*C.HZ)
+	check("field_competition", p.rank == 5 and clean.player.rank == 4 and optimized.player.rank == 1
+		and optimized.elapsed_ticks < sorted_times[0] and sorted_times[0] < clean.elapsed_ticks)
+	check("reserves", p.stamina == 100 and is_equal_approx(clean.player.stamina, 77.336)
+		and is_equal_approx(optimized.player.stamina, 11.53216667) and optimized.player.kick_used)
+	var caps := C.MEDAL_TICKS
+	check("medal_order", caps[0] >= 10200 and caps[0] <= 12600 and optimized.elapsed_ticks <= caps[0]
+		and caps[0] < clean.elapsed_ticks and clean.elapsed_ticks <= caps[1]
+		and caps[1] < neutral.elapsed_ticks and neutral.elapsed_ticks <= caps[2])
+	check("medal_cutoffs", C.medal(11400) == "Gold" and C.medal(11401) == "Silver"
+		and C.medal(12300) == "Silver" and C.medal(12301) == "Bronze"
+		and C.medal(13200) == "Bronze" and C.medal(13201) == "Finisher")
 	var store := preload("res://scripts/game_state.gd").new()
 	store.save_path = "user://race_test_%d.json" % store.get_instance_id()
+	# A structurally valid trace must still be isolated by version and course.
+	var legacy := {"version": 1, "course_id": "iron_coast_v1", "master_volume": 0.6,
+		"bgm_volume": 0.3, "sfx_volume": 0.4, "ghost_enabled": false, "best_score": 42,
+		"pb_ticks": p.finish_ticks, "pb_splits_ticks": p.splits_ticks, "pb_trace": neutral.trace}
+	var file := FileAccess.open(store.save_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(legacy, "", true, true))
+	file.close()
+	var original := store._read(store.save_path)
+	store.load_save()
+	check("legacy_preferences", store.master_volume == 0.6 and store.bgm_volume == 0.3
+		and store.sfx_volume == 0.4 and not store.ghost_enabled and store.best_score == 42)
+	check("legacy_isolated", store.pb_ticks == null and store.pb_splits_ticks.is_empty() and store.pb_trace.is_empty())
+	store.save_data()
+	store.load_save()
 	store.start_race()
 	store.set_state("PAUSED")
 	store.step_race()
@@ -286,7 +323,10 @@ func _finishes() -> void:
 	check("faster_only", store.record_finish(neutral) and not store.record_finish(slow))
 	store.load_save()
 	check("pb_round_trip", store.pb_ticks == p.finish_ticks and store.master_volume == 0.42
-		and store.pb_trace.size() == neutral.trace.size())
+		and store.pb_splits_ticks == p.splits_ticks and store.pb_trace.size() == neutral.trace.size())
+	var saved := store._read(store.save_path)
+	check("v2_preserves_v1", saved.get("course_id") == "iron_coast_v2" and saved.get("version") == 2
+		and saved.get("legacy_v1") == original and store.best_score == 42 and not store.ghost_enabled)
 	store.pb_trace = [[0, -1, 0, 0]]
 	store.save_data()
 	store.load_save()

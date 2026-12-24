@@ -1,17 +1,20 @@
 class_name RaceConfig
 extends RefCounted
 
-const COURSE_ID := "iron_coast_v1"
+const COURSE_ID := "iron_coast_v2"
 const HZ := 60
 enum Stage { SWIM, T1, BIKE, T2, RUN, FINISH }
 enum Effort { EASE, STEADY, PUSH, SPRINT, KICK, BONK }
 const STAGES := ["Swim", "T1", "Bike", "T2", "Run", "Finish"]
 const START := [0.0, 300.0, 300.0, 1400.0, 1400.0, 2000.0]
-const BASE := [2.4, 0.0, 12.0, 0.0, 5.0]
-const ACCEL := [1.2, 0.0, 3.0, 0.0, 2.0]
+const BASE := [6.2, 0.0, 12.1, 0.0, 9.5]
+const ACCEL := [3.1, 0.0, 3.6, 0.0, 4.2]
 const PERIOD := [60, 0, 40, 0, 30]
 const SPEED := [0.78, 1.0, 1.10, 1.20, 1.30, 0.60]
-const ENERGY := [1.50, 0.12, -0.25, -2.50, -2.00, 3.00]
+const ENERGY := [2.25, 0.20, -0.42, -4.00, -3.25, 3.00]
+const HR_RISE := 12.0
+const HR_FALL := 8.0
+const MEDAL_TICKS := [11400, 12300, 13200]
 const BPM := [110, 140, 162, 182, 190, 105]
 const QTE_KEYS := {Stage.T1: ["left", "beat", "right"], Stage.T2: ["right", "beat", "left"]}
 const QTE_TICKS := [36, 72, 108]
@@ -34,11 +37,11 @@ static func zone(bpm: float) -> int:
 	return 1 + [120, 135, 150, 170].bsearch(bpm, false)
 
 static func medal(ticks: int) -> String:
-	if ticks <= 19200:
+	if ticks <= MEDAL_TICKS[0]:
 		return "Gold"
-	if ticks <= 20400:
+	if ticks <= MEDAL_TICKS[1]:
 		return "Silver"
-	return "Bronze" if ticks <= 21300 else "Finisher"
+	return "Bronze" if ticks <= MEDAL_TICKS[2] else "Finisher"
 
 static func grade_at(m: float) -> float:
 	if m >= 600 and m < 800:

@@ -105,7 +105,7 @@ func _advance(state: RaceState, r: RacerState) -> void:
 	state.events.append({"kind": "stage", "id": r.id, "stage": r.stage, "ticks": state.elapsed_ticks})
 
 func _heart(r: RacerState, target: float) -> void:
-	r.hr_bpm = move_toward(r.hr_bpm, target, (8 if target > r.hr_bpm else 5) * DT)
+	r.hr_bpm = move_toward(r.hr_bpm, target, (C.HR_RISE if target > r.hr_bpm else C.HR_FALL) * DT)
 	r.zone = C.zone(r.hr_bpm)
 
 func _transition(state: RaceState, r: RacerState, frame: Dictionary) -> void:

@@ -3,11 +3,11 @@ extends RefCounted
 
 # Stable roster order doubles as the tie-breaker for drafting and place.
 const PROFILES := [
-	{"name": "Strong Swimmer", "pace": [1.19, 1.02, 1.01], "points": [5, 3], "kick": 1960},
-	{"name": "Aero Cyclist", "pace": [1.02, 1.20, 1.04], "points": [4, 4], "kick": 1950},
-	{"name": "Marathon Closer", "pace": [0.99, 1.06, 1.18], "points": [3, 6], "kick": 1900},
-	{"name": "Balanced Pro", "pace": [1.12, 1.13, 1.12], "points": [6, 6], "kick": 1910},
-	{"name": "Tactical Pacer", "pace": [0.96, 1.00, 0.97], "points": [2, 2], "kick": 1980},
+	{"name": "Strong Swimmer", "pace": [1.21, 1.02, 0.96], "points": [5, 3], "kick": 1960},
+	{"name": "Aero Cyclist", "pace": [1.00, 1.21, 1.03], "points": [4, 4], "kick": 1950},
+	{"name": "Marathon Closer", "pace": [0.975, 1.04, 1.21], "points": [3, 6], "kick": 1900},
+	{"name": "Balanced Pro", "pace": [1.14, 1.16, 1.14], "points": [6, 6], "kick": 1910},
+	{"name": "Tactical Pacer", "pace": [0.97, 1.01, 0.96], "points": [2, 2], "kick": 1980},
 ]
 
 static func roster() -> Array[RacerState]:

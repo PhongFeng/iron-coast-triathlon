@@ -12,7 +12,7 @@ GameState owns phase, active RaceState and save I/O. AudioManager consumes event
 
 ## Data and sampling
 
-- `RaceState` holds course_id ("iron_coast_v1"), seed, phase, countdown_ticks, elapsed_ticks, player, rivals in GDD order, ghost trace and pending events. MENU → COUNTDOWN (180 ticks) → PLAYING → RESULTS. PAUSED retains the previous countdown or playing phase. Restart creates fresh state and resets all queues. Menu abandons the attempt.
+- `RaceState` holds course_id ("iron_coast_v2"), seed, phase, countdown_ticks, elapsed_ticks, player, rivals in GDD order, ghost trace and pending events. MENU → COUNTDOWN (180 ticks) → PLAYING → RESULTS. PAUSED retains the previous countdown or playing phase. Restart creates fresh state and resets all queues. Menu abandons the attempt.
 - Each `AthleteState` holds id, stage, stage_ticks, progress_m, lateral_offset, speed_mps, stamina, hr_bpm, zone, bonked, rhythm_grade and expiry tick, judged beat index, three QTE grades and points, draft_target_id, charge_ticks, boost_ticks, cooldown_ticks, pickup_mask, kick_used, kick_active, splits_ticks and nullable finish_ticks. Initialize at Swim, 0 m, player lane 0, GDD rival lanes, zero timers, empty results and GDD vitals.
 - `Course.sample(progress_m: float, lateral_offset: float) -> CourseSample` clamps to [0,2000] and [−3,3] metres. Return position, forward, right, up, grade and surface. Bake the centerline at 1 m stations by arc length. Interpolate adjacent positions, normalize tangent, use right = forward.cross(Vector3.UP).normalized() and up = right.cross(forward). Offset by right × lateral_offset, positive to rider right. Y up, initial heading −Z. For grade g use vertical rise per metre g / sqrt(1+g²), with horizontal length 1 / sqrt(1+g²). Use the exact GDD grade at the queried distance for physics. Water ends at 300, asphalt at 1400, promenade includes 2000. Anchor T1 and T2 on the corresponding boundary pads. Stage is explicit because two stages share each pad.
 - Athlete views, pickup markers, camera and ghost use this sampler. Steering changes only lateral_offset. Neither curvature nor mesh collisions change progress. Use 64-bit GDScript floats for scalar integration. Keep a leg-local distance accumulator and derive progress_m from leg start + distance.
@@ -42,7 +42,7 @@ GameState publishes the following signals with immutable payloads. Only the cont
 
 ## Local persistence
 
-Use FileAccess and JSON at `user://smitharness_save.json`. Version 1 fields are version, course_id, master_volume (0.85), sfx_volume (1), bgm_volume (1), ghost_enabled (true), pb_ticks (null), pb_splits_ticks (empty array), pb_trace (empty array). Clamp finite gains to [0,1]. Migrate legacy volume alone. Reject invalid types, mismatched course/version, nonpositive split durations, wrong count or inconsistent sum for PB data. Missing or unreadable saves use defaults.
+Use FileAccess and JSON at `user://smitharness_save.json`. Version 2 fields are version, course_id, best_score, master_volume (0.85), sfx_volume (1), bgm_volume (1), ghost_enabled (true), pb_ticks (null), pb_splits_ticks (empty array), pb_trace (empty array). Clamp finite gains to [0,1]. Read volume settings, ghost preference and best score independently of the record. On loading version 1, keep the complete original dictionary in memory and write it under `legacy_v1` on the next save. Preserve this optional archive on subsequent writes. Only top-level records with version 2 and course_id `iron_coast_v2` can supply a PB or ghost. Never compare archived times or sample archived traces. Reject invalid types, mismatched course/version, nonpositive split durations, wrong count or inconsistent sum for PB data. Missing or unreadable saves use defaults.
 
 Record [tick, progress_m, lateral_offset, stage] at GO, every six ticks, stage changes and Finish, deduplicated by tick. Validate strictly increasing ticks from 0 to PB, bounded lanes, monotone distance from 0 to 2000 and stage order. Discard corrupt trace independently. Interpolate positions at elapsed tick, hold previous stage until change. Delta = current ticks minus interpolated ghost arrival ticks at the same stage and distance, using stage entry during transitions. Positive means behind. Hide when unavailable.
 
@@ -83,6 +83,8 @@ The headless flow test sends key events through the controller, completes an eli
 
 ## Race UI integration
 
+`RaceConfig.MEDAL_TICKS` supplies the title targets, podium gaps and inclusive simulation awards. Compare elapsed ticks before display rounding. The [replay table](../product/gdd.md#time-medals-and-validation) records the old and new 60 Hz outcomes. Keep the independent Python reference and Godot replay assertions synchronized when tuning.
+
 The [screen specification](../../ui/spec.md) describes the implemented race HUD and controls. Main owns gameplay input, camera presentation and fixed simulation steps. RaceUI subscribes to GameState phase, pickup and finish signals and sends start and resume requests to Main. Main passes the current race and draft target to RaceUI during presentation. ProgressRibbon and QTEOverlay draw from that state without advancing any clocks. The Web build uses the bundled font and draws medal icons and timing guides with CanvasItem primitives.
 
 ## Racer presentation
@@ -101,5 +103,5 @@ Capture combined output until Godot exits. The verifier's JSON report can omit e
 
 ```sh
 godot --headless --verbose --path game res://tests/test_runner.tscn >headless.log 2>&1
-python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 170
+python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 183
 ```

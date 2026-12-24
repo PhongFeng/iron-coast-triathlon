@@ -146,7 +146,10 @@ func _race_flow(main: Node) -> Array:
 	checks.append({"name":"unassisted_stage_order", "passed":order == [0, 1, 2, 3, 4, 5]
 		and p.progress_m == 2000 and p.splits_ticks.size() == 5})
 	checks.append({"name":"normal_finish", "passed":GameState.state == "RESULTS" and GameState.race.eligible
-		and GameState.pb_ticks == p.finish_ticks and p.splits_ticks[1] == 132 and p.splits_ticks[3] == 132})
+		and GameState.race.course_id == "iron_coast_v2"
+		and GameState.race.medal == RaceConfig.medal(p.finish_ticks)
+		and GameState.pb_splits_ticks == p.splits_ticks and GameState.pb_ticks == p.finish_ticks
+		and p.splits_ticks[1] == 132 and p.splits_ticks[3] == 132})
 	checks.append({"name":"audio_player_events", "passed":cues.count("swim_perfect") == 1
 		and cues.count("swim_stroke") == floori((p.splits_ticks[0]-1)/60.0)
 		and cues.count("run_step") == floori((p.splits_ticks[4]-1)/30.0)
@@ -242,7 +245,7 @@ func _racer_models(main: Node) -> Array:
 		if stage == RaceConfig.Stage.BIKE:
 			var synced := true
 			for phase in 8:
-				r.leg_distance = float(phase) # Eight metres per revolution at base speed.
+				r.leg_distance = phase * RaceConfig.BASE[stage] * RaceConfig.PERIOD[stage] / RaceConfig.HZ / 8
 				view.present(r, main.course, 1.0/60, 0, false)
 				for wheel in view.wheels:
 					synced = synced and is_equal_approx(wheel.rotation.x, r.leg_distance / 0.34)
@@ -256,7 +259,7 @@ func _racer_models(main: Node) -> Array:
 		if stage == RaceConfig.Stage.RUN:
 			var sprint := true
 			for phase in 8:
-				r.leg_distance = phase * 2.5 / 8
+				r.leg_distance = phase * RaceConfig.BASE[stage] * RaceConfig.PERIOD[stage] / RaceConfig.HZ / 8
 				view.present(r, main.course, 1.0/60, 0, false)
 				for side in [".L", ".R"]:
 					var wrist := rig.get_bone_global_pose(rig.find_bone("Hand" + side)).origin

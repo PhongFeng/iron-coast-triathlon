@@ -11,6 +11,7 @@ signal race_stepped
 signal race_finished(result: Dictionary)
 signal save_failed(reason: String)
 
+const SAVE_VERSION := 2
 const SAVE_PATH := "user://smitharness_save.json"
 
 var state: String = "MENU"
@@ -28,6 +29,7 @@ var sfx_volume := 1.0
 var bgm_volume := 1.0
 var session_only := false
 var save_path := SAVE_PATH
+var _legacy_v1: Dictionary = {}
 
 func _ready() -> void:
 	load_save()
@@ -162,7 +164,12 @@ func load_save() -> void:
 	pb_ticks = null
 	pb_splits_ticks = []
 	pb_trace = []
-	if not _whole(data.get("version")) or data.version != 1:
+	# Keep the original payload opaque. Only active fields feed PB and ghost playback.
+	_legacy_v1 = data.legacy_v1 if data.get("legacy_v1") is Dictionary else {}
+	if _whole(data.get("version")) and data.version == 1:
+		_legacy_v1 = data
+		return
+	if not _whole(data.get("version")) or data.version != SAVE_VERSION:
 		return
 	if not data.get("course_id") is String or data.course_id != RaceConfig.COURSE_ID:
 		return
@@ -175,11 +182,13 @@ func load_save() -> void:
 
 func save_data() -> void:
 	var payload := {
-		"version": 1, "course_id": RaceConfig.COURSE_ID, "best_score": best_score,
+		"version": SAVE_VERSION, "course_id": RaceConfig.COURSE_ID, "best_score": best_score,
 		"master_volume": master_volume, "sfx_volume": sfx_volume, "bgm_volume": bgm_volume,
 		"ghost_enabled": ghost_enabled, "pb_ticks": pb_ticks,
 		"pb_splits_ticks": pb_splits_ticks, "pb_trace": pb_trace,
 	}
+	if not _legacy_v1.is_empty():
+		payload.legacy_v1 = _legacy_v1
 	var temp := save_path + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	session_only = true

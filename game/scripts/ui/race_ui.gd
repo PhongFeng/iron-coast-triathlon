@@ -13,7 +13,7 @@ const MUTED := Color("#bacfe2")
 const AMBER := Color("#ffb454")
 const DARK := Color("#0b1322")
 const MEDALS := {"Gold":Color("#ffcf65"), "Silver":Color("#d9e9ff"), "Bronze":Color("#ffab7f"), "Finisher":MINT}
-const TARGETS := [19200, 20400, 21300]
+const TARGETS := RaceConfig.MEDAL_TICKS
 const ADVICE := ["", "Recover", "Build", "Hold pace", "Watch reserves", "Redline"]
 
 @onready var safe := $Safe

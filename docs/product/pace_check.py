@@ -1,9 +1,14 @@
 """Replay three legal solo pacing strategies at 60 Hz. Run with Python 3."""
-LEGS = ((300, 2.4, 1.2), (1400, 12, 3), (2000, 5, 2))
-MEDALS = (("Gold", 19200), ("Silver", 20400), ("Bronze", 21300))
+LEGS = ((300, 6.2, 3.1), (1400, 12.1, 3.6), (2000, 9.5, 4.2))
+MEDALS = (("Gold", 11400), ("Silver", 12300), ("Bronze", 13200))
+
+
+def classify(ticks):
+    return next((name for name, cap in MEDALS if ticks <= cap), "Finisher")
 
 
 def trial(fast, clean=False):
+    kicked = False
     stamina = 100
     splits = []
     for leg, (end, base, accel) in enumerate(LEGS):
@@ -13,6 +18,9 @@ def trial(fast, clean=False):
             m = start + distance
             push = (fast and m < 1800) or (clean and leg == 1)
             kick = fast and m >= 1900
+            if kick and not kicked:
+                assert stamina >= 30
+                kicked = True
             grade = 0.04 if 600 <= m < 800 else -0.04 if 800 <= m < 1000 else 0
             rhythm = 1.08 if fast and ticks + 1 >= (60, 40, 30)[leg] else 1
             current = -0.05 if 75 <= m < 150 else 0.05 if 150 <= m < 225 else 0
@@ -22,14 +30,20 @@ def trial(fast, clean=False):
             target *= (1 + current) * (1.12 if launch else 1)
             speed += max(-limit, min(limit, target - speed))
             distance += speed / 60
-            stamina = min(100, stamina + (-2 if kick else -0.25 if push else 0.12) / 60)
+            stamina = min(100, stamina + (-3.25 if kick else -0.42 if push else 0.20) / 60)
             assert stamina > 0
             ticks += 1
         splits.append(ticks)
         if leg < 2:
             splits.append(132 if fast or clean else 330)
     total = sum(splits)
-    medal = next((name for name, cap in MEDALS if total <= cap), "Finisher")
+    medal = classify(total)
+    assert len(splits) == 5
+    if fast:
+        swim, t1, bike, t2, run = splits
+        assert 40 * 60 <= swim <= 45 * 60 and 75 * 60 <= bike <= 85 * 60
+        assert 50 * 60 <= run <= 60 * 60 and 4 * 60 <= t1 + t2 <= 6 * 60
+        assert kicked
     print("Optimized" if fast else "Clean" if clean else "Baseline", splits, total, round(total / 60, 3),
           medal, "stamina", round(stamina, 2))
     return total
@@ -38,4 +52,7 @@ def trial(fast, clean=False):
 if __name__ == "__main__":
     baseline, clean, optimized = trial(False), trial(False, True), trial(True)
     gold, silver, bronze = [cap for _, cap in MEDALS]
+    assert 10200 <= gold <= 12600
+    for (name, cap), slower in zip(MEDALS, ("Silver", "Bronze", "Finisher")):
+        assert classify(cap) == name and classify(cap + 1) == slower
     assert optimized <= gold < clean <= silver < baseline <= bronze

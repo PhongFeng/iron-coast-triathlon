@@ -49,6 +49,7 @@ func _ready() -> void:
 	GameState.save_path = original_path
 
 	var checks := preload("res://tests/test_race_simulation.gd").new().run()
+	checks.append_array(preload("res://tests/test_course.gd").new().run())
 	for result in checks:
 		results.append(result)
 		passed = passed and result.passed

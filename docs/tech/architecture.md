@@ -91,7 +91,11 @@ The [screen specification](../../ui/spec.md) describes the implemented race HUD 
 
 Each Racer owns its athlete and road bike under Body. Both imports face +Z and turn 180° to follow course −Z. Their shared ground origin keeps the saddle at 0.960 m and shoes aligned with the crank. Swim alone lowers the athlete 25 mm toward the lagoon. Surface overrides isolate kit, frame, gear and skin colors while preserving the authored accents.
 
-The presenter samples SwimStroke, BikePedal and RunSprint at leg distance divided by base speed. BikePedal starts with the left pedal up. The crank follows normalized clip time, pedals counter-rotate and each wheel turns one radian per 0.340 m. TransitionAction follows stage ticks with equipment changes at the prompt times. Only Finish advances Celebrate on presentation time. Manual playback freezes with the presenter during pause.
+The manual AnimationPlayer crossfades live stage changes over 0.22 seconds of presentation time. SwimStroke, BikePedal and RunSprint advance by simulation ticks at speed divided by stage base speed, bounded to 0–1.8×. A skipped interval uses the change in leg distance. Repeated renders of one tick hold the phase. Previews, resets and PB samples use absolute time or distance. Run starts a quarter cycle into the clip on a planted foot.
+
+Eight chase-camera samples per cycle at sprint pace show [horizontal freestyle](athlete/swim.png), [pedal motion](athlete/bike.png) and [reciprocal running arms](athlete/run.png). The tests transform each shoe’s contact point with the foot bone and check it stays within 5 mm of the platform, 11 mm above the spindle.
+
+BikePedal starts with the left pedal up. The crank follows normalized clip time, pedals counter-rotate and each wheel turns one radian per 0.340 m. TransitionAction follows stage ticks with equipment changes at the prompt times. Only Finish advances Celebrate on presentation time. Manual playback freezes with the presenter during pause.
 
 ## Headless teardown
 
@@ -103,7 +107,7 @@ Capture combined output until Godot exits. The verifier's JSON report can omit e
 
 ```sh
 godot --headless --verbose --path game res://tests/test_runner.tscn >headless.log 2>&1
-python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 277
+python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 312
 ```
 
 ### Personal-best playback

@@ -1,5 +1,7 @@
 extends Node
 
+const AthletePresentation := preload("res://tests/test_athlete_presentation.gd")
+
 func _ready() -> void:
 	# Stopped voices can still be owned by the mixer after players detach.
 	var streams := AudioManager.MUSIC.values() + AudioManager._effects.values()
@@ -64,6 +66,7 @@ func _run_all() -> Array:
 	# Mount the checked instance so its UI owns and frees its controls.
 	if is_instance_valid(main) and main is Node3D:
 		checks.append_array(_race_flow(main))
+		checks.append_array(AthletePresentation.new().run(main))
 		checks.append_array(preload("res://tests/test_ghost_racer.gd").new().run(main))
 		checks.append_array(preload("res://tests/test_race_vfx.gd").new().run(main))
 		checks.append_array(await preload("res://tests/test_race_ui.gd").new().run(main))
@@ -261,10 +264,10 @@ func _racer_models(main: Node) -> Array:
 					synced = synced and is_equal_approx(wheel.rotation.x, r.leg_distance / 0.34)
 				for side in 2:
 					var foot := rig.find_bone(["Foot.L", "Foot.R"][side])
-					var ankle := rig.to_global(rig.get_bone_global_pose(foot).origin)
+					var sole := AthletePresentation.shoe_contact(rig, foot)
 					var pedal: Node3D = view.pedals[side]
 					synced = synced and pedal.global_basis.y.is_equal_approx(view.global_basis.y) \
-						and ankle.distance_to(pedal.to_global(Vector3(0, 0.113, -0.105))) < 0.005
+						and sole.distance_to(pedal.to_global(Vector3(0, 0.011, 0))) < 0.005
 			checks.append({"name":"wheel_and_pedal_contact", "passed":synced})
 		if stage == RaceConfig.Stage.RUN:
 			var sprint := true

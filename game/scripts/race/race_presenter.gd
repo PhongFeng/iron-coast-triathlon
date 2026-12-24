@@ -4,6 +4,8 @@ const S := RaceConfig.Stage
 const COLORS := ["ff573d", "ffd237", "258aff", "ce53ec", "23e8aa", "ff89aa"]
 const SKIN := ["bd704b", "784231", "efb883", "cc8456", "8d4a37", "e39c75"]
 const CLIPS := [&"SwimStroke", &"TransitionAction", &"BikePedal", &"TransitionAction", &"RunSprint", &"Celebrate"]
+const STAGE_BLEND := 0.22
+const MAX_CADENCE := 1.8 # Includes downhill sprint with rhythm and slingshot.
 const WHEEL_RADIUS := 0.340
 
 @onready var athlete: Node3D = $Body/Athlete
@@ -21,10 +23,18 @@ var stage := -1
 var previous_lane := 0.0
 var lane_adjustment := 0.0
 var lean := 0.0
+var _last_ticks := 0
+var _last_distance := 0.0
+var _blend_left := 0.0
+
+func _ready() -> void:
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	# GLTF imports these cycles as one-shots. All views share the same clips.
+	for clip in [&"SwimStroke", &"BikePedal", &"RunSprint", &"TransitionAction"]:
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 
 func setup(id: int) -> void:
 	vfx.setup(id == 0)
-	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var kit := Color(COLORS[id])
 	var colors := {"TriSuit_Primary": kit, "SwimCap": kit, "AeroHelmet": kit,
 		"BikeFrame_Primary": kit, "Skin": Color(SKIN[id])}
@@ -41,18 +51,26 @@ func present(r: RacerState, course: CoastalCourse, delta: float, lane: float,
 	var blend := 1.0 - exp(-10.0 * delta) if delta > 0 else 1.0
 	lane_adjustment = lerpf(lane_adjustment, lane - r.lateral_offset, blend)
 	transform = course.sample(r.progress_m, r.lateral_offset + lane_adjustment).transform
-	var phase := 0.0
 	var bike := r.stage == S.BIKE
 	var swim := r.stage == S.SWIM
 	var moving := r.speed_mps > 0
 	var turn := clampf((r.lateral_offset-previous_lane)/maxf(delta*3, 0.001), -1, 1)
 	previous_lane = r.lateral_offset
-	lean = lerpf(lean, -turn*0.28, 1-exp(-8*delta)) if bike and moving else 0.0
+	lean = lerpf(lean, -turn*0.28, 1-exp(-8*delta)) if bike and moving and delta > 0 else 0.0
 	$Body.rotation.z = lean
 
-	if stage != r.stage:
+	var changed := stage != r.stage
+	var rewind := not changed and (r.stage_ticks < _last_ticks or
+		(r.stage_ticks == _last_ticks and r.leg_distance != _last_distance))
+	var snap := delta == 0 or stage < 0 or r.stage < stage or rewind
+	if changed or (snap and _blend_left > 0):
 		stage = r.stage
-		player.play(CLIPS[stage])
+		_blend_left = 0.0 if snap else STAGE_BLEND
+		if snap:
+			player.stop()
+		player.play(CLIPS[stage], _blend_left)
+		_last_ticks = 0
+		_last_distance = 0.0
 		# Both GLBs share a ground origin and a 0.96 m saddle contact.
 		# Only the prone stroke needs its hips aligned to the lagoon.
 		athlete.position.y = -0.025 if swim else 0.0
@@ -63,31 +81,56 @@ func present(r: RacerState, course: CoastalCourse, delta: float, lane: float,
 	bicycle.visible = bike or (stage == S.T1 and r.stage_ticks >= RaceConfig.QTE_TICKS[2]) \
 		or (stage == S.T2 and r.stage_ticks < RaceConfig.QTE_TICKS[0])
 
-	if stage == S.FINISH:
-		# The results screen keeps presenting after the simulation clock stops.
-		player.advance(delta)
-	elif stage == S.T1 or stage == S.T2:
-		player.seek(fmod(float(r.stage_ticks) / RaceConfig.HZ, player.current_animation_length), true)
-	else:
-		# leg_distance integrates actual speed, including acceleration and boosts.
-		# Sample directly so skipped frames and off-camera racers never drift.
-		var seconds: float = r.leg_distance / RaceConfig.BASE[stage]
-		var duration := player.current_animation_length
-		if stage == S.RUN:
-			seconds += 0.25 * duration # Start on the planted left foot.
-		var time := fmod(seconds, duration)
-		phase = time / duration
-		player.seek(time, true)
-		if bike:
-			# Imported +Z forward means rolling about local +X.
-			for wheel in wheels:
-				wheel.rotation.x = r.leg_distance / WHEEL_RADIUS
-			var angle := TAU * time / duration
-			crank.rotation.x = angle
-			for pedal in pedals:
-				pedal.rotation.x = -angle
+	var phase := _animate(r, delta, snap, changed)
+	_blend_left = maxf(0.0, _blend_left - delta)
+	_last_ticks = r.stage_ticks
+	_last_distance = r.leg_distance
+	if bike or snap:
+		# Imported +Z forward means rolling about local +X.
+		for wheel in wheels:
+			wheel.rotation.x = r.leg_distance / WHEEL_RADIUS if bike else 0.0
+		var angle := TAU * phase if bike else 0.0
+		crank.rotation.x = angle
+		for pedal in pedals:
+			pedal.rotation.x = -angle
 
 	if not effects:
 		vfx.reset()
 	elif r.id >= 0:
 		vfx.present(r, phase, leader, delta)
+
+func _animate(r: RacerState, delta: float, snap: bool, changed: bool) -> float:
+	if stage == S.FINISH:
+		# The results screen keeps presenting after the simulation clock stops.
+		player.advance(delta)
+		if _blend_left > 0:
+			player.advance(0.0) # Apply the updated blend weight on this frame.
+		return 0.0
+
+	var duration := player.current_animation_length
+	var ticks := r.stage_ticks if snap else r.stage_ticks - _last_ticks
+	var offset := duration * 0.25 if stage == S.RUN else 0.0 # Planted left foot.
+	var step := float(ticks) / RaceConfig.HZ
+	if stage != S.T1 and stage != S.T2:
+		var base: float = RaceConfig.BASE[stage]
+		# Distance integrates speed across skipped physics ticks. A repeated
+		# render of the same tick must not add a second stride.
+		if snap:
+			step = r.leg_distance / base
+		elif ticks == 1:
+			step *= clampf(r.speed_mps / base, 0.0, MAX_CADENCE)
+		elif ticks > 1:
+			step = clampf((r.leg_distance - _last_distance) / base, 0.0, step * MAX_CADENCE)
+
+	if snap:
+		# Preview, rewind or random-access ghost sample.
+		player.seek(fposmod(offset + step, duration), true)
+	elif _blend_left > 0:
+		# AnimationPlayer scales its fade with animation time. Advance the
+		# blend in real seconds, then sample the incoming clip at race time.
+		var position_before := offset if changed else player.current_animation_position
+		player.advance(delta)
+		player.seek(fposmod(position_before + step, duration), true)
+	elif step > 0:
+		player.advance(step)
+	return fposmod(player.current_animation_position / duration, 1.0)

@@ -67,6 +67,7 @@ func _race_flow(main: Node) -> Array:
 	GameState.load_save()
 	GameState.set_state("MENU")
 	add_child(main)
+	checks.append_array(_racer_models(main))
 	main.menu.get_node("StartButton").pressed.emit()
 	checks.append({"name":"start_from_menu", "passed":GameState.state == "COUNTDOWN"
 		and GameState.race.eligible and GameState.race.player.stage == RaceConfig.Stage.SWIM
@@ -154,4 +155,57 @@ func _race_flow(main: Node) -> Array:
 	DirAccess.remove_absolute(GameState.save_path)
 	GameState.save_path = original
 	GameState.load_save()
+	return checks
+
+func _racer_models(main: Node) -> Array:
+	var checks := []
+	var field := main.get_node("Racers")
+	var kits := {}
+	var models_ok := field.get_child_count() == 6
+	for racer in field.get_children():
+		var suit: MeshInstance3D = racer.skeleton.get_node("AthleteMesh")
+		var frame: MeshInstance3D = racer.bicycle.get_node("RoadBike/AeroFrame")
+		var kit: Color = suit.get_active_material(0).albedo_color
+		kits[kit] = true
+		models_ok = models_ok and suit.skin != null and racer.skeleton.get_bone_count() == 20 \
+			and kit == Color(racer.COLORS[racer.get_index()]) and frame.get_active_material(0).albedo_color == kit \
+			and suit.get_active_material(2).albedo_color == Color(racer.SKIN[racer.get_index()])
+	checks.append({"name":"six_skinned_racer_palettes", "passed":models_ok and kits.size() == 6})
+
+	var view = field.get_child(0)
+	var rig: Skeleton3D = view.skeleton
+	var r := RacerState.new()
+	var clips := ["SwimStroke", "TransitionAction", "BikePedal", "TransitionAction", "RunSprint", "Celebrate"]
+	for stage in clips.size():
+		r.stage = stage
+		r.progress_m = RaceConfig.START[stage]
+		r.leg_distance = 0
+		view.present(r, main.course, 0, 0, false)
+		var valid: bool = view.player.current_animation == clips[stage] and view.cap.visible == (stage == 0) \
+			and view.helmet.visible == (stage in [2, 3]) and view.bicycle.visible == (stage in [2, 3])
+		checks.append({"name":"model_" + RaceConfig.STAGES[stage], "passed":valid})
+		if stage == RaceConfig.Stage.BIKE:
+			var synced := true
+			for phase in 8:
+				r.leg_distance = float(phase) # Eight metres per revolution at base speed.
+				view.present(r, main.course, 1.0/60, 0, false)
+				for wheel in view.wheels:
+					synced = synced and is_equal_approx(wheel.rotation.x, r.leg_distance / 0.34)
+				for side in 2:
+					var foot := rig.find_bone(["Foot.L", "Foot.R"][side])
+					var ankle := rig.to_global(rig.get_bone_global_pose(foot).origin)
+					var pedal: Node3D = view.pedals[side]
+					synced = synced and pedal.global_basis.y.is_equal_approx(view.global_basis.y) \
+						and ankle.distance_to(pedal.to_global(Vector3(0, 0.113, -0.105))) < 0.005
+			checks.append({"name":"wheel_and_pedal_contact", "passed":synced})
+		if stage == RaceConfig.Stage.RUN:
+			var sprint := true
+			for phase in 8:
+				r.leg_distance = phase * 2.5 / 8
+				view.present(r, main.course, 1.0/60, 0, false)
+				for side in [".L", ".R"]:
+					var wrist := rig.get_bone_global_pose(rig.find_bone("Hand" + side)).origin
+					var shoulder := rig.get_bone_global_pose(rig.find_bone("UpperArm" + side)).origin
+					sprint = sprint and wrist.y < shoulder.y
+			checks.append({"name":"sprint_wrists_below_shoulders", "passed":sprint})
 	return checks

@@ -84,3 +84,9 @@ The headless flow test sends key events through the controller, completes an eli
 ## Race UI integration
 
 The [screen specification](../../ui/spec.md) describes the implemented race HUD and controls. Main owns gameplay input, camera presentation and fixed simulation steps. RaceUI subscribes to GameState phase, pickup and finish signals and sends start and resume requests to Main. Main passes the current race and draft target to RaceUI during presentation. ProgressRibbon and QTEOverlay draw from that state without advancing any clocks. The Web build uses the bundled font and draws medal icons and timing guides with CanvasItem primitives.
+
+## Racer presentation
+
+Each Racer owns its athlete and road bike under Body. Both imports face +Z and turn 180° to follow course −Z. Their shared ground origin keeps the saddle at 0.960 m and shoes aligned with the crank. Swim alone lowers the athlete 25 mm toward the lagoon. Surface overrides isolate kit, frame, gear and skin colors while preserving the authored accents.
+
+The presenter samples SwimStroke, BikePedal and RunSprint at leg distance divided by base speed. BikePedal starts with the left pedal up. The crank follows normalized clip time, pedals counter-rotate and each wheel turns one radian per 0.340 m. TransitionAction follows stage ticks with equipment changes at the prompt times. Only Finish advances Celebrate on presentation time. Manual playback freezes with the presenter during pause.

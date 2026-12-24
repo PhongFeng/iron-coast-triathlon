@@ -1,287 +1,657 @@
-# Loop sample offsets are zero-based with exclusive ends.
 clips:
 - id: bgm_swim
-  purpose: Marimba and aquatic pulse
   script: audio/scripts/generate_audio.py
-  seed: 1081
-  export: audio/exports/bgm_swim.wav
-  game_copy: game/assets/audio/bgm_swim.wav
-  frames: 588000
-  duration_seconds: 13.333333
-  channels: 1
+  model: ACE-Step 1.5
+  engine: audio-music
+  prompt: Sunlit Mediterranean triathlon, bright syncopated marimba melody, rhythmic nylon acoustic guitar,
+    warm electric bass, crisp shakers and steady kick, breezy upbeat four bar repeating groove, instrumental,
+    no vocals, no intro, no breakdown
+  seed: 101
+  requested_seconds: 24
+  source_rate_hz: 48000
+  source_frames: 1152000
+  source_sha256: 03c9c6d30231f40a43a0783b3ae587cbd9201ef2b54712c577e90c3dc7461035
+  processing:
+    beats: 32
+    equal_power_ms:
+    - 60
+    - 170
+    rotate_samples: -755282
+    vorbis_compression_level: 0.55
+    serial: 101
+    highpass_hz: 30
+    target_rms_dbfs: -16
+    gain_db: 0.7999547576319159
+    soft_knee: 0.56
+    ceiling: 0.76
+  export: audio/exports/bgm_swim.ogg
+  game_copy: game/assets/audio/bgm_swim.ogg
+  preview: audio/previews/bgm_swim.png
+  format: OGG
+  codec: VORBIS
+  bit_depth: null
+  frames: 756000
+  duration_seconds: 17.1428571
+  channels: 2
   sample_rate_hz: 44100
-  bit_depth: 16
   bus: BGM
-  bpm: 108
+  bpm: 112
   loop: true
   loop_start_sample: 0
-  loop_end_sample: 588000
-  peak_dbfs: -15.6322
-  rms_dbfs: -24.0
+  loop_end_sample: 756000
+  peak_dbfs: -1.8976
+  rms_dbfs: -16.0486
+  sha256: dea4d33a3cc6040191abab8f78ea10786565dd7c966ad83e31bbed09d3b56fb0
   status: generated
 - id: bgm_bike
-  purpose: Syncopated synth bass and freewheel percussion
   script: audio/scripts/generate_audio.py
-  seed: 1321
-  export: audio/exports/bgm_bike.wav
-  game_copy: game/assets/audio/bgm_bike.wav
-  frames: 641455
-  duration_seconds: 14.545465
-  channels: 1
+  model: ACE-Step 1.5
+  engine: audio-music
+  prompt: Fast coastal synth-funk, punchy syncopated electric bass, sparkling analog synth riffs, muted
+    funk rhythm guitar, acoustic percussion, tight four on the floor kick and congas, steady repeating
+    four bar groove, energetic cycling, instrumental no vocals
+  seed: 102
+  requested_seconds: 24
+  source_rate_hz: 48000
+  source_frames: 1152000
+  source_sha256: 45ec9ef0a32e3f7e52488d2640c5fd5b7b37979561b5b0c1d900ff90e6424206
+  processing:
+    beats: 32
+    equal_power_ms:
+    - 60
+    - 170
+    rotate_samples: -630348
+    vorbis_compression_level: 0.55
+    serial: 102
+    highpass_hz: 30
+    target_rms_dbfs: -16
+    gain_db: 2.1975267544069688
+    soft_knee: 0.56
+    ceiling: 0.76
+  export: audio/exports/bgm_bike.ogg
+  game_copy: game/assets/audio/bgm_bike.ogg
+  preview: audio/previews/bgm_bike.png
+  format: OGG
+  codec: VORBIS
+  bit_depth: null
+  frames: 631881
+  duration_seconds: 14.3283673
+  channels: 2
   sample_rate_hz: 44100
-  bit_depth: 16
   bus: BGM
-  bpm: 132
+  bpm: 134
   loop: true
   loop_start_sample: 0
-  loop_end_sample: 641455
-  peak_dbfs: -15.5572
-  rms_dbfs: -24.0
+  loop_end_sample: 631881
+  peak_dbfs: -1.9743
+  rms_dbfs: -16.029
+  sha256: 0bbe3e380e4752d6c53820a5f712e6c7616ccb439fbcbdb1742a590d58872bc3
   status: generated
 - id: bgm_run
-  purpose: Double heartbeat and sprint lead
   script: audio/scripts/generate_audio.py
-  seed: 1481
-  export: audio/exports/bgm_run.wav
-  game_copy: game/assets/audio/bgm_run.wav
-  frames: 572108
-  duration_seconds: 12.972971
-  channels: 1
+  model: ACE-Step 1.5
+  engine: audio-music
+  prompt: Epic triumphant stadium rock sports anthem, blaring orchestral brass fanfare, soaring heroic
+    trumpet melody and sweeping string section over relentless pounding live rock drums, driving fast
+    sprint rhythm, continuous full band, major key, instrumental
+  seed: 153
+  requested_seconds: 22
+  source_rate_hz: 48000
+  source_frames: 1056000
+  source_sha256: a4b0d89a3fa7d5b679568a065d2362f0d3da800c8f70eee5f2bc0413907191f2
+  processing:
+    beats: 32
+    equal_power_ms:
+    - 480
+    - 620
+    rotate_samples: -33056
+    vorbis_compression_level: 0.55
+    serial: 153
+    highpass_hz: 30
+    target_rms_dbfs: -16
+    gain_db: -0.6988224054055454
+    soft_knee: 0.56
+    ceiling: 0.76
+  export: audio/exports/bgm_run.ogg
+  game_copy: game/assets/audio/bgm_run.ogg
+  preview: audio/previews/bgm_run.png
+  format: OGG
+  codec: VORBIS
+  bit_depth: null
+  frames: 557053
+  duration_seconds: 12.6315873
+  channels: 2
   sample_rate_hz: 44100
-  bit_depth: 16
   bus: BGM
-  bpm: 148
+  bpm: 152
   loop: true
   loop_start_sample: 0
-  loop_end_sample: 572108
-  peak_dbfs: -12.5634
+  loop_end_sample: 557053
+  peak_dbfs: -2.6741
+  rms_dbfs: -15.9986
+  sha256: f2c68d6e1a211a32558221d7b5185cf2298fa5a4fb6607d5bea1b5b4af9e35d3
+  status: generated
+- id: sfx_swim_splash
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: One crisp splash as a freestyle swimmer's hand enters sea water, close bubbly spray and droplets,
+    clean isolated recording
+  seed: 201
+  requested_seconds: 2
+  source_rate_hz: 44100
+  source_frames: 88200
+  source_sha256: f53e8d7053baeb0e97ea855fecc4147722a9f949baf8f81d81ce97d3efeb858a
+  processing:
+    trim_seconds:
+    - 0
+    - 0.63
+    fades_ms:
+    - 2
+    - 150
+    highpass_hz: 30
+    target_rms_dbfs: -21
+    gain_db: -4.715408270016049
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_swim_splash.wav
+  game_copy: game/assets/audio/sfx_swim_splash.wav
+  preview: audio/previews/sfx_swim_splash.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 27783
+  duration_seconds: 0.63
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -5.6435
   rms_dbfs: -21.0
+  sha256: 934973f4e7ea326e0b7335f2ab605e404d073877d29e287215804c236ed6f3ad
+  status: generated
+- id: sfx_bike_freehub
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Close up of a racing bicycle freehub coasting, very fast rhythmic metallic ratchet clicks buzzing
+    smoothly, clean mechanical sound
+  seed: 202
+  requested_seconds: 3
+  source_rate_hz: 44100
+  source_frames: 132300
+  source_sha256: d59d8244589e66845db193f7b6c421b439ac08a55c190aa6de44749b93191b9d
+  processing:
+    trim_seconds:
+    - 1.1
+    - 2.33
+    fades_ms:
+    - 28
+    - 220
+    highpass_hz: 30
+    target_rms_dbfs: -21
+    gain_db: -2.8252707092904927
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_bike_freehub.wav
+  game_copy: game/assets/audio/sfx_bike_freehub.wav
+  preview: audio/previews/sfx_bike_freehub.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 54243
+  duration_seconds: 1.23
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -8.5541
+  rms_dbfs: -21.0
+  sha256: f891bf57cafa6a3333296ca6d9dfec4664eeb062e5868b274d79f06c8a0c734f
+  status: generated
+- id: sfx_footstep_run
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Fast footsteps of a runner jogging on a hard concrete sidewalk, rhythmic heavy thuds of sneakers
+    slapping pavement, professional Foley recording, nothing else
+  seed: 303
+  requested_seconds: 3
+  source_rate_hz: 44100
+  source_frames: 132300
+  source_sha256: c375fa934679bfadea9b44a89ca60e1034903a18c1e389df64484010611e54de
+  processing:
+    trim_seconds:
+    - 2.06
+    - 2.42
+    fades_ms:
+    - 7
+    - 90
+    highpass_hz: 30
+    target_rms_dbfs: -21
+    gain_db: 3.379334200688376
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_footstep_run.wav
+  game_copy: game/assets/audio/sfx_footstep_run.wav
+  preview: audio/previews/sfx_footstep_run.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 15876
+  duration_seconds: 0.36
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -1.8411
+  rms_dbfs: -21.5097
+  sha256: 8dfd06c1a8c517cedf7c7c5b658048779961276b89a5b753ff43150aaeacfc13
+  status: generated
+- id: sfx_aid_drink
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Short refreshing liquid glug and gulp of water from a plastic sports bottle, close up bubbles,
+    isolated
+  seed: 204
+  requested_seconds: 2
+  source_rate_hz: 44100
+  source_frames: 88200
+  source_sha256: 6da11b860c3f5eca5f2582411f29a3611b607e6fd4f4d7a1b3a048b0179c9e7d
+  processing:
+    trim_seconds:
+    - 0.6
+    - 1.23
+    fades_ms:
+    - 6
+    - 80
+    highpass_hz: 30
+    target_rms_dbfs: -18
+    gain_db: -0.7419601437405738
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_aid_drink.wav
+  game_copy: game/assets/audio/sfx_aid_drink.wav
+  preview: audio/previews/sfx_aid_drink.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 27783
+  duration_seconds: 0.63
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -2.2724
+  rms_dbfs: -18.0438
+  sha256: 3c349995b5cf3c95ba0eb564139fe7039cbc97e5e9df692bdb8ec214b9693b1e
+  status: generated
+- id: sfx_transition_bell
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Single bright bicycle bell ding, crisp metal strike with a clear high pitched ringing decay,
+    close clean recording
+  seed: 205
+  requested_seconds: 3
+  source_rate_hz: 44100
+  source_frames: 132300
+  source_sha256: 76b4bcbdfdb6fa7069a2998226a303c29e2da000a6c665b03ba999272306c5f4
+  processing:
+    trim_seconds:
+    - 0.765
+    - 1.74
+    fades_ms:
+    - 8
+    - 220
+    highpass_hz: 30
+    target_rms_dbfs: -20
+    gain_db: -0.5705016896887862
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_transition_bell.wav
+  game_copy: game/assets/audio/sfx_transition_bell.wav
+  preview: audio/previews/sfx_transition_bell.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 42998
+  duration_seconds: 0.9750113
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -2.2596
+  rms_dbfs: -20.0211
+  sha256: 51d4a00bc1c796f918db52b1eff9083a46ee1d236a0c23f0543741004f5c7d95
+  status: generated
+- id: sfx_draft_whoosh
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: A quick airy stereo whoosh of wind rushing past at high speed, smooth rising then falling swish,
+    isolated
+  seed: 206
+  requested_seconds: 2
+  source_rate_hz: 44100
+  source_frames: 88200
+  source_sha256: c42c0715dea9acf9cee9ad5e44fc86ed237c0e60f6e396a202d874176fb23520
+  processing:
+    trim_seconds:
+    - 0.27
+    - 1.55
+    fades_ms:
+    - 260
+    - 670
+    highpass_hz: 30
+    target_rms_dbfs: -19
+    gain_db: -3.1092794217646578
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_draft_whoosh.wav
+  game_copy: game/assets/audio/sfx_draft_whoosh.wav
+  preview: audio/previews/sfx_draft_whoosh.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 56448
+  duration_seconds: 1.28
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -5.973
+  rms_dbfs: -19.0
+  sha256: 145b1e5b4d0ce052850f258b0966fc3bfbd791a917e427efd0c950365e3eeda6
   status: generated
 - id: sfx_countdown_beep
-  purpose: Countdown pip
   script: audio/scripts/generate_audio.py
-  seed: 201
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Single short clean electronic timer beep, digital stopwatch pip, bright mid pitch, dry isolated
+    sound
+  seed: 207
+  requested_seconds: 2
+  source_rate_hz: 44100
+  source_frames: 64634
+  source_sha256: 329c5311bdb9aba7dd787b3ba5cff7f6ba71fe9a45557f6ac0b837d6d9a1db2e
+  processing:
+    trim_seconds:
+    - 0.81
+    - 0.957
+    fades_ms:
+    - 3
+    - 12
+    highpass_hz: 30
+    target_rms_dbfs: -18
+    gain_db: -9.682029761049767
+    soft_knee: 0.56
+    ceiling: 0.81
   export: audio/exports/sfx_countdown_beep.wav
   game_copy: game/assets/audio/sfx_countdown_beep.wav
-  frames: 5512
-  duration_seconds: 0.124989
+  preview: audio/previews/sfx_countdown_beep.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 6483
+  duration_seconds: 0.1470068
   channels: 1
   sample_rate_hz: 44100
-  bit_depth: 16
   bus: SFX
   bpm: null
   loop: false
   loop_start_sample: null
   loop_end_sample: null
-  peak_dbfs: -12.0709
+  peak_dbfs: -10.6953
   rms_dbfs: -18.0
+  sha256: 6d66217fee4ad00cd4c15ba39adedc323c064becb693466776f07d793299bb91
   status: generated
-- id: sfx_race_horn
-  purpose: GO downbeat
+- id: sfx_countdown_go
   script: audio/scripts/generate_audio.py
-  seed: 202
-  export: audio/exports/sfx_race_horn.wav
-  game_copy: game/assets/audio/sfx_race_horn.wav
-  frames: 22932
-  duration_seconds: 0.52
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -12.6324
-  rms_dbfs: -18.0
-  status: generated
-- id: sfx_swim_stroke
-  purpose: Hand entry and bubbles
-  script: audio/scripts/generate_audio.py
-  seed: 203
-  export: audio/exports/sfx_swim_stroke.wav
-  game_copy: game/assets/audio/sfx_swim_stroke.wav
-  frames: 14112
-  duration_seconds: 0.32
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -10.7628
-  rms_dbfs: -20.0
-  status: generated
-- id: sfx_swim_perfect
-  purpose: Perfect octave
-  script: audio/scripts/generate_audio.py
-  seed: 204
-  export: audio/exports/sfx_swim_perfect.wav
-  game_copy: game/assets/audio/sfx_swim_perfect.wav
-  frames: 6394
-  duration_seconds: 0.144989
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -10.1891
-  rms_dbfs: -18.0
-  status: generated
-- id: sfx_qte_hit
-  purpose: Successful timing
-  script: audio/scripts/generate_audio.py
-  seed: 205
-  export: audio/exports/sfx_qte_hit.wav
-  game_copy: game/assets/audio/sfx_qte_hit.wav
-  frames: 5027
-  duration_seconds: 0.113991
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -10.4323
-  rms_dbfs: -18.0
-  status: generated
-- id: sfx_qte_miss
-  purpose: Muted miss knock
-  script: audio/scripts/generate_audio.py
-  seed: 206
-  export: audio/exports/sfx_qte_miss.wav
-  game_copy: game/assets/audio/sfx_qte_miss.wav
-  frames: 5821
-  duration_seconds: 0.131995
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -8.9609
-  rms_dbfs: -18.0
-  status: generated
-- id: sfx_bike_draft_whoosh
-  purpose: Draft ready chime and slipstream
-  script: audio/scripts/generate_audio.py
-  seed: 207
-  export: audio/exports/sfx_bike_draft_whoosh.wav
-  game_copy: game/assets/audio/sfx_bike_draft_whoosh.wav
-  frames: 35721
-  duration_seconds: 0.81
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -10.6095
-  rms_dbfs: -19.0
-  status: generated
-- id: sfx_bike_boost
-  purpose: Slingshot or final kick
-  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Short loud bright air horn blast starting a sports race, clear high two tone horn, dry isolated
+    recording
   seed: 208
-  export: audio/exports/sfx_bike_boost.wav
-  game_copy: game/assets/audio/sfx_bike_boost.wav
-  frames: 29106
-  duration_seconds: 0.66
+  requested_seconds: 2
+  source_rate_hz: 44100
+  source_frames: 88200
+  source_sha256: 07da18420efd71d36072248bfaf84785860644c99c7201611ae11419afbd6c63
+  processing:
+    trim_seconds:
+    - 0.705
+    - 1.175
+    fades_ms:
+    - 12
+    - 140
+    highpass_hz: 30
+    target_rms_dbfs: -18
+    gain_db: -6.917708765947765
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_countdown_go.wav
+  game_copy: game/assets/audio/sfx_countdown_go.wav
+  preview: audio/previews/sfx_countdown_go.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 20728
+  duration_seconds: 0.4700227
   channels: 1
   sample_rate_hz: 44100
-  bit_depth: 16
   bus: SFX
   bpm: null
   loop: false
   loop_start_sample: null
   loop_end_sample: null
-  peak_dbfs: -10.3849
-  rms_dbfs: -19.0
-  status: generated
-- id: sfx_run_step
-  purpose: Foot contact on promenade
-  script: audio/scripts/generate_audio.py
-  seed: 209
-  export: audio/exports/sfx_run_step.wav
-  game_copy: game/assets/audio/sfx_run_step.wav
-  frames: 6439
-  duration_seconds: 0.146009
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -11.6697
-  rms_dbfs: -21.0
-  status: generated
-- id: sfx_aid_pickup
-  purpose: Aid station bell
-  script: audio/scripts/generate_audio.py
-  seed: 210
-  export: audio/exports/sfx_aid_pickup.wav
-  game_copy: game/assets/audio/sfx_aid_pickup.wav
-  frames: 26901
-  duration_seconds: 0.61
-  channels: 1
-  sample_rate_hz: 44100
-  bit_depth: 16
-  bus: SFX
-  bpm: null
-  loop: false
-  loop_start_sample: null
-  loop_end_sample: null
-  peak_dbfs: -8.9267
+  peak_dbfs: -11.0059
   rms_dbfs: -18.0
+  sha256: aaa4d7ddd4ae23da22a0dda0cf68e0d258f2b584cb9aacbe83e0898a979164fe
   status: generated
-- id: sfx_bonk_warning
-  purpose: Exhaustion warning
+- id: sfx_hit_bonk
   script: audio/scripts/generate_audio.py
-  seed: 211
-  export: audio/exports/sfx_bonk_warning.wav
-  game_copy: game/assets/audio/sfx_bonk_warning.wav
-  frames: 44100
-  duration_seconds: 1.0
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: A comical hollow bonk on a wooden block, a single low resonant knocking sound with a quick decay,
+    clean studio sound effect
+  seed: 309
+  requested_seconds: 2
+  source_rate_hz: 44100
+  source_frames: 42870
+  source_sha256: 6570e1568ede9647a3da6773f817804a74157e764a74a04644d18fec762a58e1
+  processing:
+    trim_seconds:
+    - 0.275
+    - 0.601
+    fades_ms:
+    - 4
+    - 85
+    highpass_hz: 30
+    target_rms_dbfs: -19
+    gain_db: 1.108919416180516
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_hit_bonk.wav
+  game_copy: game/assets/audio/sfx_hit_bonk.wav
+  preview: audio/previews/sfx_hit_bonk.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 14376
+  duration_seconds: 0.3259864
   channels: 1
   sample_rate_hz: 44100
-  bit_depth: 16
   bus: SFX
   bpm: null
   loop: false
   loop_start_sample: null
   loop_end_sample: null
-  peak_dbfs: -14.1908
-  rms_dbfs: -22.0
+  peak_dbfs: -1.9413
+  rms_dbfs: -19.227
+  sha256: 47a692da40162521bc07186f8de3fa9100d92116745ab5cf315438c05b1f2c47
+  status: generated
+- id: sfx_crowd_cheer
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Excited outdoor sports crowd cheering loudly in unison, joyful whoops and many hands applauding
+    at the finish line, no music
+  seed: 210
+  requested_seconds: 5
+  source_rate_hz: 44100
+  source_frames: 220500
+  source_sha256: c8b46a92030c62768386346f5843fbf8704a17d18e877b75029776d5740b4840
+  processing:
+    trim_seconds:
+    - 0.18
+    - 4.93
+    fades_ms:
+    - 160
+    - 1450
+    highpass_hz: 30
+    target_rms_dbfs: -20
+    gain_db: -4.929904771261462
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_crowd_cheer.wav
+  game_copy: game/assets/audio/sfx_crowd_cheer.wav
+  preview: audio/previews/sfx_crowd_cheer.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 209475
+  duration_seconds: 4.75
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -7.6978
+  rms_dbfs: -20.0
+  sha256: 4f9534b2551be7dc80ffbabc547c2a85d7980b9b48ee2e6660b3180ca5d9d9ca
   status: generated
 - id: sfx_finish_fanfare
-  purpose: Finish cadence over surf
   script: audio/scripts/generate_audio.py
-  seed: 212
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: Short triumphant victory fanfare played by a bright trumpet brass section, rising notes resolving
+    to a sustained major chord with cymbal crash, instrumental
+  seed: 211
+  requested_seconds: 5
+  source_rate_hz: 44100
+  source_frames: 220500
+  source_sha256: aad8ee32c12420b7bb5d910a0bf9284c006aae5cb12baf9761b01035809ade7e
+  processing:
+    trim_seconds:
+    - 1.45
+    - 4.35
+    fades_ms:
+    - 10
+    - 250
+    eighth_notes:
+    - - 0
+      - 1
+      - - 0.6666666666666666
+    - - 1
+      - 1
+      - - 0.6666666666666666
+    - - 2
+      - 2
+      - - 0.8333333333333334
+    - - 4
+      - 2
+      - - 1
+    - - 6
+      - 8
+      - - 0.6666666666666666
+        - 0.8333333333333334
+        - 1
+        - 1.3333333333333333
+    bpm: 152
+    highpass_hz: 30
+    target_rms_dbfs: -17
+    gain_db: -0.7455181376614135
+    soft_knee: 0.56
+    ceiling: 0.81
   export: audio/exports/sfx_finish_fanfare.wav
   game_copy: game/assets/audio/sfx_finish_fanfare.wav
-  frames: 102312
-  duration_seconds: 2.32
+  preview: audio/previews/sfx_finish_fanfare.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 121855
+  duration_seconds: 2.7631519
   channels: 1
   sample_rate_hz: 44100
-  bit_depth: 16
   bus: SFX
   bpm: null
   loop: false
   loop_start_sample: null
   loop_end_sample: null
-  peak_dbfs: -8.25
+  peak_dbfs: -5.4661
   rms_dbfs: -17.0
+  sha256: 8ea8cb96bd94867270a2dabb903cb1a7906abd235354b866fe951e0f151eb04b
+  status: generated
+- id: sfx_ui_click
+  script: audio/scripts/generate_audio.py
+  model: TangoFlux 515M
+  engine: audio-sfx
+  prompt: One crisp light click of a tactile plastic push button, small spring snap, very short dry clean
+    recording
+  seed: 212
+  requested_seconds: 2
+  source_rate_hz: 44100
+  source_frames: 88200
+  source_sha256: b1b1443635a9f38954150a63388257ab5bb2d823295bb8486283d34fc7123dd4
+  processing:
+    trim_seconds:
+    - 0.792
+    - 0.921
+    fades_ms:
+    - 3
+    - 28
+    highpass_hz: 30
+    target_rms_dbfs: -21
+    gain_db: 2.551118560283278
+    soft_knee: 0.56
+    ceiling: 0.81
+  export: audio/exports/sfx_ui_click.wav
+  game_copy: game/assets/audio/sfx_ui_click.wav
+  preview: audio/previews/sfx_ui_click.png
+  format: WAV
+  codec: PCM_16
+  bit_depth: 16
+  frames: 5689
+  duration_seconds: 0.1290023
+  channels: 1
+  sample_rate_hz: 44100
+  bus: SFX
+  bpm: null
+  loop: false
+  loop_start_sample: null
+  loop_end_sample: null
+  peak_dbfs: -1.8602
+  rms_dbfs: -21.3762
+  sha256: da41d5f903fdb6094626c7c2ad9a4277c0b9c4e8e9c5df7687886533010a293b
   status: generated

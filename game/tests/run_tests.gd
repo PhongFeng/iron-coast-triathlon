@@ -280,12 +280,12 @@ func _racer_models(main: Node) -> Array:
 
 func _audio_setup() -> Array:
 	var a := AudioManager
-	var ends := {0:588000, 2:641455, 4:572108}
+	var tempos := {0:112, 2:134, 4:152}
 	var loops := true
-	for stage in ends:
-		var wav: AudioStreamWAV = a.MUSIC[stage]
-		loops = loops and wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_begin == 0 \
-			and wav.loop_end == ends[stage] and wav.mix_rate == 44100
+	for stage in tempos:
+		var track: AudioStreamOggVorbis = a.MUSIC[stage]
+		loops = loops and track.loop and track.loop_offset == 0 \
+			and absf(track.get_length() - 32.0 * 60 / tempos[stage]) < 0.001
 	var bgm := AudioServer.get_bus_index("BGM")
 	var sfx := AudioServer.get_bus_index("SFX")
 	var volume := GameState.master_volume

@@ -6,15 +6,20 @@ const S := RaceConfig.Stage
 const FADE_SECONDS := 0.25
 const DUCK_DB := -6.0
 const MUSIC := {
-	S.SWIM: preload("res://assets/audio/bgm_swim.wav"),
-	S.BIKE: preload("res://assets/audio/bgm_bike.wav"),
-	S.RUN: preload("res://assets/audio/bgm_run.wav"),
+	S.SWIM: preload("res://assets/audio/bgm_swim.ogg"),
+	S.BIKE: preload("res://assets/audio/bgm_bike.ogg"),
+	S.RUN: preload("res://assets/audio/bgm_run.ogg"),
 }
-const CUES := [
-	"countdown_beep", "race_horn", "swim_stroke", "swim_perfect", "qte_hit",
-	"qte_miss", "bike_draft_whoosh", "bike_boost", "run_step", "aid_pickup",
-	"bonk_warning", "finish_fanfare",
-]
+# Keep gameplay event names independent of the sound library.
+const CUES := {
+	"countdown_beep": "countdown_beep", "race_horn": "countdown_go",
+	"swim_stroke": "swim_splash", "swim_perfect": "ui_click",
+	"qte_hit": "transition_bell", "qte_miss": "ui_click",
+	"bike_freehub": "bike_freehub", "bike_draft_whoosh": "draft_whoosh",
+	"bike_boost": "draft_whoosh", "run_step": "footstep_run",
+	"aid_pickup": "aid_drink", "bonk_warning": "hit_bonk",
+	"crowd_cheer": "crowd_cheer", "finish_fanfare": "finish_fanfare",
+}
 
 var _effects: Dictionary[String, AudioStream] = {}
 var _voices: Array[AudioStreamPlayer] = []
@@ -32,7 +37,7 @@ func _ready() -> void:
 	_outgoing = _player("BGM")
 	for i in 6:
 		_voices.append(_player("SFX"))
-	for cue in CUES:
+	for cue in CUES.values():
 		_effects[cue] = load("res://assets/audio/sfx_%s.wav" % cue)
 	apply_master_volume(GameState.master_volume)
 	_gain("BGM", GameState.bgm_volume, -9.0)
@@ -77,7 +82,9 @@ func _play(cue: String) -> void:
 			break
 	_voices.erase(voice)
 	_voices.append(voice)
-	voice.stream = _effects[cue]
+	voice.stream = _effects[CUES[cue]]
+	voice.pitch_scale = 1.2 if cue in ["bike_boost", "swim_perfect"] else 1.0
+	voice.volume_db = -6.0 if cue in ["bike_freehub", "crowd_cheer"] else 0.0
 	voice.play()
 	cue_played.emit(cue)
 
@@ -161,6 +168,8 @@ func _after_step() -> void:
 	var p := race.player
 	if p.stage in [S.SWIM, S.RUN] and p.stage_ticks > 0 and p.stage_ticks % RaceConfig.PERIOD[p.stage] == 0:
 		_play("swim_stroke" if p.stage == S.SWIM else "run_step")
+	if p.stage == S.BIKE and p.stage_ticks == 1:
+		_play("bike_freehub")
 	var drafting := p.draft_target_id >= 0
 	var boosting := p.boost_ticks > 0 or p.kick_active
 	if drafting and not _drafting:
@@ -175,4 +184,5 @@ func _after_step() -> void:
 
 func _finished(_result: Dictionary) -> void:
 	_reset()
+	_play("crowd_cheer")
 	_play("finish_fanfare")

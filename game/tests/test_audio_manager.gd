@@ -4,7 +4,7 @@ const S := RaceConfig.Stage
 const BEDS := {S.SWIM:"bgm_swim", S.BIKE:"bgm_bike", S.RUN:"bgm_run"}
 const CUES := [
 	"countdown_beep", "race_horn", "swim_stroke", "swim_perfect", "qte_hit",
-	"bike_draft_whoosh", "bike_boost", "aid_pickup", "bonk_warning", "qte_miss", "run_step", "finish_fanfare",
+	"bike_freehub", "bike_draft_whoosh", "bike_boost", "aid_pickup", "bonk_warning", "qte_miss", "run_step", "crowd_cheer", "finish_fanfare",
 ]
 
 var checks := []
@@ -19,20 +19,24 @@ func _wav(name: String, stream: AudioStream) -> void:
 	var wav := load("res://assets/audio/%s.wav" % name) as AudioStreamWAV
 	check("wav_" + name, wav != null and wav == stream and wav.mix_rate == 44100
 		and wav.get_length() > 0
-		and (name.begins_with("bgm_") or wav.loop_mode == AudioStreamWAV.LOOP_DISABLED))
+		and wav.loop_mode == AudioStreamWAV.LOOP_DISABLED)
 
 func _record(cue: String) -> void:
 	heard.append(cue)
 	var voice: AudioStreamPlayer = audio._voices.back()
-	mapped = mapped and voice.playing and voice.stream == audio._effects.get(cue)
+	mapped = mapped and voice.playing and voice.stream == audio._effects.get(audio.CUES[cue])
 
 func _active() -> Array:
 	return audio._voices.filter(func(v): return v.playing)
 
 func run() -> Array:
 	for stage in BEDS:
-		_wav(BEDS[stage], audio.MUSIC.get(stage))
-	for cue in CUES:
+		var music := load("res://assets/audio/%s.ogg" % BEDS[stage]) as AudioStreamOggVorbis
+		check(BEDS[stage], music != null and music == audio.MUSIC.get(stage)
+			and music.loop and music.loop_offset == 0)
+	for cue in ["countdown_beep", "countdown_go", "swim_splash", "bike_freehub",
+			"footstep_run", "aid_drink", "transition_bell", "draft_whoosh",
+			"hit_bonk", "ui_click", "crowd_cheer", "finish_fanfare"]:
 		_wav("sfx_" + cue, audio._effects.get(cue))
 
 	# Synchronous event playback with the master muted, before mounting the UI.
@@ -72,7 +76,9 @@ func run() -> Array:
 	audio._process(1.0)
 	check("controlled_cue_order", heard == CUES)
 	check("controlled_cue_streams", mapped)
-	check("finish_only_fanfare", _active().size() == 1 and _active()[0].stream == audio._effects.finish_fanfare
+	check("finish_cheer_and_fanfare", _active().size() == 2
+		and _active()[0].stream == audio._effects.crowd_cheer
+		and _active()[1].stream == audio._effects.finish_fanfare
 		and not audio._bed.playing and not audio._outgoing.playing)
 	_voice_limit_and_restart()
 	GameState.set_state("MENU")
@@ -128,7 +134,7 @@ func _voice_limit_and_restart() -> void:
 	var full := _active().size() == 6
 	GameState.beat_judged.emit(S.T1, 0, "Miss", 0)
 	check("six_voice_steal_oldest", full and _active().size() == 6 and audio._voices.size() == 6
-		and audio._voices.back() == pool.front() and pool.front().stream == audio._effects.qte_miss
+		and audio._voices.back() == pool.front() and pool.front().stream == audio._effects.ui_click
 		and audio._voices.slice(0, 5) == pool.slice(1))
 	GameState.stage_changed.emit(0, S.T1, 0)
 	GameState.stage_changed.emit(0, S.BIKE, 0)

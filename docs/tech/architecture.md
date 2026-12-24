@@ -1,8 +1,57 @@
-# Technical Architecture — Godot 4 3D Web
+# Iron Coast Triathlon • runtime contract
 
-- Renderer: `gl_compatibility` (WebGL 2.0 single-threaded export for maximum browser compatibility without COOP/COEP issues).
-- Autoloads:
-  - `GameState` (`res://scripts/game_state.gd`): score, phase state (`MENU | PLAYING | PAUSED | WON`), JSON save/load at `user://save.json`.
-  - `AudioManager` (`res://scripts/audio_manager.gd`): Master / SFX / BGM bus volume controls and one-shot SFX playback helper.
-- Main Scene: `res://scenes/main.tscn` containing 3D `WorldEnvironment`, `DirectionalLight3D`, `Camera3D`, `Player` (`CharacterBody3D`), and `CanvasLayer` UI (Start Menu, HUD, Pause, Win overlay).
-- Verification: `res://tests/run_tests.gd` runs headlessly via `Godot --headless --script res://tests/run_tests.gd`.
+This is the implementation target for the starter project. [Race rules](../product/gdd.md) own balance, [UI](../../ui/spec.md) owns presentation and [budgets](budgets.yaml) apply to the complete race.
+
+## Scene and platform
+
+Godot 4.8, desktop browser first, native macOS and Windows second. Keep `rendering/renderer/rendering_method="gl_compatibility"` for WebGL 2.0 and `variant/thread_support=false` in game/export_presets.cfg. Finish each tick on the main thread. No worker, cross-origin isolation or network dependency.
+
+Build res://scenes/main.tscn around a race controller, course view, six athlete views, optional ghost, Camera3D chase rig and CanvasLayer screens. Use WorldEnvironment with ProceduralSkyMaterial, one DirectionalLight3D, StandardMaterial3D and simple vertex waves. Avoid compute, volumetrics and real-time GI. Pool scenery by distance. Visual interpolation, animation, particles and audio never advance the simulation.
+
+GameState owns phase, active RaceState and save I/O. AudioManager consumes events and applies bus levels. One controller samples input and calls the pure simulation at 60 Hz in _physics_process. Screens subscribe once and read a snapshot on mount. Keep UI processing active while paused.
+
+## Data and sampling
+
+- `RaceState` holds course_id ("iron_coast_v1"), seed, phase, countdown_ticks, elapsed_ticks, player, rivals in GDD order, ghost trace and pending events. MENU → COUNTDOWN (180 ticks) → PLAYING → RESULTS. PAUSED retains the previous countdown or playing phase. Restart creates fresh state and resets all queues. Menu abandons the attempt.
+- Each `AthleteState` holds id, stage, stage_ticks, progress_m, lateral_offset, speed_mps, stamina, hr_bpm, zone, bonked, rhythm_grade and expiry tick, judged beat index, three QTE grades and points, draft_target_id, charge_ticks, boost_ticks, cooldown_ticks, pickup_mask, kick_used, kick_active, splits_ticks and nullable finish_ticks. Initialize at Swim, 0 m, player lane 0, GDD rival lanes, zero timers, empty results and GDD vitals.
+- `Course.sample(progress_m: float, lateral_offset: float) -> CourseSample` clamps to [0,2000] and [−3,3] metres. Return position, forward, right, up, grade and surface. Bake the centerline at 1 m stations by arc length. Interpolate adjacent positions, normalize tangent, use right = forward.cross(Vector3.UP).normalized() and up = right.cross(forward). Offset by right × lateral_offset, positive to rider right. Y up, initial heading −Z. For grade g use vertical rise per metre g / sqrt(1+g²), with horizontal length 1 / sqrt(1+g²). Use the exact GDD grade at the queried distance for physics. Water ends at 300, asphalt at 1400, promenade includes 2000. Anchor T1 and T2 on the corresponding boundary pads. Stage is explicit because two stages share each pad.
+- Athlete views, pickup markers, camera and ghost use this sampler. Steering changes only lateral_offset. Neither curvature nor mesh collisions change progress. Use 64-bit GDScript floats for scalar integration. Keep a leg-local distance accumulator and derive progress_m from leg start + distance.
+
+## Tick contract
+
+`RaceSim.reset(seed: int) -> RaceState` and `RaceSim.step(state: RaceState, input: InputFrame) -> Array[RaceEvent]` mutate only owned race data. A call advances one fixed tick unless paused or in a static screen. No wall time, physics queries or global randomness. Seed any cosmetic variation separately.
+
+1. Route pause before simulation. At GO initialize elapsed_ticks to zero. First moving tick is the next call. Capture all pre-step positions and stages. Increment elapsed_ticks and each active stage_ticks by one.
+2. During T1/T2 process only QTE edges, expiry and HR recovery. Lock duration as in GDD. Otherwise resolve rhythm at the incremented local tick, then effort, kick, draft and grade against pre-step state. A timed effect of N ticks includes its activation tick. Apply steering and speed limits, then add updated speed / 60 to leg distance. Apply stamina, pickup crossings (old < marker ≤ new, use updated lane), Bonk and HR. Clamp resources. Snap stamina within 1e-9 of a threshold to that threshold to avoid an extra recovery tick. Decrement active timers after use.
+3. On reaching 300, 1400 or 2000 clamp exactly, discard excess, stop and enter T1, T2 or Finish respectively. On transition completion enter Bike or Run at the same position. Append outgoing stage_ticks exactly once, reset stage_ticks and transient stage effects. Carry vitals, Bonk, lane and collected items. New stage consumes input starting next tick. Splits are durations in Swim, T1, Bike, T2, Run order. Their sum equals finish_ticks, including misses and excluding countdown and pause.
+4. Resolve all six athletes before ranking. Finished racers lead by ascending finish_ticks, then unfinished by descending progress_m, later stage first on equality, then earlier entry tick, then stable id (player first). Freeze results on the player's crossing. Exclude ghost. Compare raw ticks before formatting nearest millisecond. Emit events after committing the entire tick.
+
+## Input and event boundary
+
+Map move_forward/back/left/right and pause_game to existing keys, add sprint, beat, draft and kick per GDD. `InputFrame` contains steer (−1/0/+1), push/ease/sprint/draft held booleans, draft release and ordered fresh left/right/beat/kick edges. Buffer non-echo events until the next tick and consume once. Ignore held keys as QTE edges. Flush edges on stage changes, pause and restart. On focus loss pause and clear holds. UI accept consumes its own event. Escape and menu actions go through GameState outside the clock.
+
+GameState publishes the following signals with immutable payloads. Only the controller writes race state.
+
+| Signal | Consumer |
+|---|---|
+| state_changed(phase), stage_changed(id, stage, elapsed_ticks) | Screen router, kit and camera |
+| hud_updated(snapshot) | Each active tick sends player fields, rank, elapsed_ticks, next beat tick/key, ghost delta and next pickup |
+| beat_judged(stage, index, grade, points), split_recorded(id, stage, ticks) | Timing ring, split banner and sound |
+| effect_changed(id, kind, active), pickup_taken(id, index) | Draft, boost, Bonk, kick and item feedback |
+| race_finished(result), save_failed(reason) | Results with place, medal, five splits, ticks, previous PB, new PB flag and storage status |
+
+## Local persistence
+
+Use FileAccess and JSON at `user://smitharness_save.json`. Version 1 fields are version, course_id, master_volume (0.85), sfx_volume (1), bgm_volume (1), ghost_enabled (true), pb_ticks (null), pb_splits_ticks (empty array), pb_trace (empty array). Clamp finite gains to [0,1]. Migrate legacy volume alone. Reject invalid types, mismatched course/version, nonpositive split durations, wrong count or inconsistent sum for PB data. Missing or unreadable saves use defaults.
+
+Record [tick, progress_m, lateral_offset, stage] at GO, every six ticks, stage changes and Finish, deduplicated by tick. Validate strictly increasing ticks from 0 to PB, bounded lanes, monotone distance from 0 to 2000 and stage order. Discard corrupt trace independently. Interpolate positions at elapsed tick, hold previous stage until change. Delta = current ticks minus interpolated ghost arrival ticks at the same stage and distance, using stage entry during transitions. Positive means behind. Hide when unavailable.
+
+Only a strictly faster normal finish replaces the entire PB. Save settings on commit. Write and validate a temporary sibling before replacement, retain old data on failure and report session-only status. Browser storage can be cleared. No partial run resume.
+
+## Deterministic verification
+
+Expose test-only `reset_for_test(seed)`, `advance_ticks(n, frames_by_tick)` (one-based, absent = neutral), `snapshot()` (deep copy including timers, splits and event log) and `load_fixture(snapshot)` (validated boundary state). Use the same step function, isolated in-memory saves and no production shortcuts. Replaying seed 42 twice must yield identical snapshots. Render at different frame rates against the same ticks.
+
+Extend game/tests/run_tests.gd for every gameplay change. Assert all [reference splits](../product/gdd.md#time-medals-and-validation) exactly, pause invariance, boundary overshoot, ±5/6/12/13 timing, zero-input transitions, 360-tick Bonk, charge loss, pickup once, kick lockout, tied ranks, medal cutoff ±1 tick and corrupt save recovery. Run `smitharness-tool godot-verify --repo .` and require passed true with no script or parse errors.
+
+For playable builds maintain .smitharness/qa_script.json with real Chrome keyboard and mouse inputs through menu, Swim, T1, Bike, T2, Run, Finish, retry, pause and reload. Capture each stage at both UI sizes and require nonblank canvas, zero browser errors and pixel change via diff_from against the previous distinct screen. Check PB ghost after reload. Follow the [GLB](../art/art_bible.md) and [WAV](../audio/audio_bible.md) gates before Web export.

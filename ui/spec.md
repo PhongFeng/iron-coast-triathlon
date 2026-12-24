@@ -1,5 +1,14 @@
-# UI & HUD Specification
+# Iron Coast Triathlon • screens and HUD
 
-- Base viewport: `1280x720` with `canvas_items` stretch mode (`expand` aspect).
-- Palette: dark slate translucent panels (`#0b1322cc`), high-contrast off-white ink (`#f0f5fd`), mint accent (`#65e1c7`).
-- Required screens: Start Overlay, In-Game HUD (score/objective + controls hint), Pause/Settings Modal (volume slider + resume/restart), Victory Overlay.
+Use Godot Control anchors, margin containers and canvas_items stretch with expand aspect. Design at 1280×720 with 32 px safe margins, scaling to 1920×1080 with 48 px margins. Use 20 px body, 26 px labels, 40 px tabular timers and 56 px headings at base size. Keep text live and icons vector sharp. Use #0B1322E6 panels, #F0F5FD ink, #65E1C7 focus and #FFB454 warnings. Always pair color with a shape and label.
+
+## Screen flow
+
+- **Menu** shows the 2 km route, medal times, best time or “No finish yet”, Start focused, ghost toggle (disabled without trace), Controls and Settings. Show all [bindings and tactics](../docs/product/gdd.md#course-and-controls). Start unlocks sound and centers 3, 2, 1, GO. Start timing at GO.
+- **Race** anchors stage, metres and place /6 left, elapsed M:SS.mmm and signed PB delta right (+ behind, − ahead). Center a 480 px course strip with markers at 15%, 70% and 100%. Bottom left shows speed in m/s, effort, numeric stamina bar /100, BPM and Z1–Z5 with advice. Below 30 show “Low stamina”. Bonk replaces effort with “Recover to 18” and a refill gauge. Reserve the middle half for the athlete.
+- **Stage hints** occupy bottom center. Swim and Run show a shrinking ring with Space, target and hit grade. Bike shows E, alignment arrows, charge /2 s, release prompt, boost and cooldown seconds, signed grade and pickup side within 40 m. On Run replace the side hint with “F • Kick” at 1900 m, showing required stamina, active or spent state. Show split time for 2 s at stage exit without covering prompts.
+- **T1 and T2** replace the lower HUD with three key tiles in order, highlight current beat, mark Perfect/Good/Miss and display points /6 and remaining time once locked. Keep the clock visible. Use the [GDD windows](../docs/product/gdd.md#timing-and-tactics) for ring and tile animation.
+- **Pause and Settings** freeze race and pulse animations. Resume focused, Restart, Settings and Menu. Settings offers Master, SFX and BGM 0–100% in 5% steps and Back. Commit on return. Escape closes the top panel first.
+- **Results** show finish time, place, medal or Finisher, gap to next medal if any, previous PB, improvement and five split rows including both transitions. Show “Session only” if storage fails. Focus Retry, with Menu second.
+
+Tab/Shift+Tab or arrows move focus in reading order. Enter/Space activates, Left/Right adjusts sliders. Mouse click focuses and activates, drag adjusts. Keep a 3 px mint focus outline and ≥44 px targets. Trap focus in modals, restore to opener on close and consume activation before gameplay. Verify keyboard-only and mouse-only menu paths at both sizes, including long times, missing ghost, paused QTE and all warning labels. Bind displays to [runtime signals](../docs/tech/architecture.md#input-and-event-boundary).

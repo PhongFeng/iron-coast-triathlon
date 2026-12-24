@@ -1,14 +1,19 @@
-"""Blender 5.3.1. Run with --python art/blender/build_athlete.py -- --preview.
+"""Blender 5.3.1 --background --python art/blender/build_athlete.py -- --preview
+
+Requires smitharness-media and the five BVH library IDs in SOURCES.
+The optional preview pass imports road_bike.glb after the athlete export.
 FK, .L on +X. Joint coordinates below in mm, scene in metres. -Y faces
 forward (+Z in glTF, so rotate the instance about Y for a -Z course).
 """
 import bpy
 import random
 import shutil
+import subprocess
 import sys
+import tempfile
 from math import sin, cos, tau
 from pathlib import Path
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 RED, WHITE, SKIN, CAP, HELMET, SHOE, INK, GLASS, LIP = range(9)
@@ -258,14 +263,9 @@ def gear(helmet):
 
 def build():
     global collection, materials
-    if bpy.app.background:
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-    else:
-        # Keep the running MCP add-on and its event loop alive.
-        for data in (bpy.data.objects, bpy.data.collections, bpy.data.meshes,
-                     bpy.data.armatures, bpy.data.materials, bpy.data.actions):
-            for item in list(data):
-                data.remove(item, do_unlink=True)
+    if not bpy.app.background:
+        raise RuntimeError("Use Blender --background to isolate temporary imports")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(17)
     scene = bpy.context.scene
     scene.unit_settings.system = 'METRIC'
@@ -291,6 +291,68 @@ CLIPS = dict(SwimStroke=30, BikePedal=20, RunSprint=15, TransitionAction=54, Cel
 DOWN = Vector((0, 0, -1))
 
 
+SOURCES = dict(SwimStroke='swim_freestyle', RunSprint='cmu_run_sprint',
+               BikePedal='bike_aero_pedal', TransitionAction='transition_hurry',
+               Celebrate='victory_celebrate')
+
+
+def joint_delta(pb):
+    # Remove imported bone roll. Store joint deltas in Blender axes.
+    rest = pb.bone.matrix_local.to_quaternion()
+    return (rest @ pb.rotation_quaternion @ rest.inverted()).to_euler()
+
+
+def retarget():
+    # Isolate each pass. Reimporting a previous pass through the CLI would
+    # resample its other NLA strips and change their duration.
+    build()
+    media = shutil.which('smitharness-media') or Path.home()/'.smitharness/venv/bin/smitharness-media'
+    motion = {}
+    with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+        base = Path(folder)/'bind.glb'
+        bpy.ops.export_scene.gltf(filepath=str(base), export_apply=False, export_animations=False)
+        for clip, source in SOURCES.items():
+            path = base.with_name(clip+'.glb')
+            subprocess.run([str(media), 'motion-retarget', '--rig', str(base),
+                            '--bvh', source, '--action', clip, '--out', str(path),
+                            '--previews-dir', folder] + (['--no-loop'] if clip == 'Celebrate' else []),
+                           check=True)
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            scene = bpy.context.scene
+            scene.render.fps = 30
+            bpy.ops.import_scene.gltf(filepath=str(path))
+            arm = next(o for o in scene.objects if o.type == 'ARMATURE')
+            data = arm.animation_data
+            track = data.nla_tracks[clip]
+            track.mute = True
+            data.action = track.strips[0].action
+            start, end = data.action.frame_range
+            assert end > start
+            samples = []
+            for i in range(CLIPS[clip]+1):
+                phase = i/CLIPS[clip]
+                # Align optical left knee drive to the start of the game cycle.
+                if clip == 'RunSprint':
+                    phase = (phase+.69) % 1
+                if clip != 'Celebrate' and i == CLIPS[clip]:
+                    samples.append(samples[0])
+                    break
+                time = start + phase*(end-start)
+                scene.frame_set(int(time), subframe=time % 1)
+                sample = {pb.name: joint_delta(pb) for pb in arm.pose.bones}
+                sample['height'] = arm.pose.bones['Hips'].head.z
+                if clip == 'RunSprint':
+                    # The right stride is cut short by the CMU window. Mirror
+                    # the complete left stride half a cycle later for symmetry.
+                    time = start + ((phase+.5) % 1)*(end-start)
+                    scene.frame_set(int(time), subframe=time % 1)
+                    for part in ('Thigh','Shin'):
+                        sample[part+'.R'] = joint_delta(arm.pose.bones[part+'.L'])
+                samples.append(sample)
+            motion[clip] = samples
+    return motion
+
+
 def pitch(angle):
     return Quaternion((1, 0, 0), angle)
 
@@ -305,9 +367,8 @@ def stride(phase):
     return b + .5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
 
 
-def bake_pose(rig, clip, phase, frame, previous):
+def bake_pose(rig, clip, phase, frame, previous, src):
     angle = tau*phase
-    wave = sin(angle)
     swim, bike, run, change = [clip == k for k in ('SwimStroke','BikePedal','RunSprint','TransitionAction')]
     bones = rig.pose.bones
     rotations = {'Root': Quaternion()}
@@ -350,98 +411,132 @@ def bake_pose(rig, clip, phase, frame, previous):
         set_bone(first, aim(first, proximal))
         set_bone(second, aim(second, axis*distance-proximal))
 
+    pelvis = src['Hips'].x
+    back = pelvis + src['Spine'].x
+    chest = back + src['Chest'].x
+    gaze = chest + src['Neck'].x + src['Head'].x
+    twist = src['Hips'].z
+    roll = twist + src['Spine'].z + src['Chest'].z
     if swim:
-        hips = Vector((0,0,.012*cos(2*angle)))
-        pelvis, back, chest, gaze = 1.55,1.58,1.59,1.25
+        # The BVH stands at bind height. Place the stroke at water level,
+        # rolling toward the pulling arm and away from the recovering arm.
+        hips = Vector((0,0,.24*(src['height']-.923)))
+        twist = .48*src['Hips'].y
+        roll = twist-src['Spine'].z-src['Chest'].z
+        gaze += .18
     elif bike:
-        # Pelvis clears the .960 m saddle by the depth of the shorts.
         hips = Vector((0,.170,1.043))
-        pelvis, back, chest, gaze = .62,1.13,1.22+.012*cos(2*angle),.24
+        # Close the hip angle for the low hoods on the race frame.
+        pelvis += .27
+        back += .47
+        chest += .31
+        gaze += .06
     elif run:
-        hips = Vector((.012*wave,0,.949+.043*cos(2*angle)))
-        pelvis, back, chest, gaze = .09,.18,.17,.04
+        # The CMU root contains travel and a scale-dependent vertical ramp.
+        # Use the loaded ankle to set compression instead.
+        support = min(stride(phase)[1], stride((phase+.5)%1)[1])
+        hips = Vector((.10*src['Hips'].y,0,.906+min(.086,.45*(support-.102))))
+        back *= .53
+        chest *= .52
+        gaze *= .24
+        roll = src['Spine'].z - twist
     elif change:
-        dip = (.5-.5*cos(3*angle))**2
-        hips = Vector((.037*wave, .07*dip,.93-.16*dip))
-        pelvis, back, chest, gaze = .12+.55*dip,.24+.64*dip,.3+.66*dip,.15+.55*dip
+        dip = .99-src['height']
+        hips = Vector((.2*twist, .5*dip,.925-1.35*dip))
     else:
         lift = min(phase*3,1)
         lift = lift*lift*(3-2*lift)
-        hips = Vector((0,0,.928-.08*sin(tau*lift/2)+.015*lift*sin(3*angle)))
-        pelvis, back, chest, gaze = 0,-.07*lift,-.14*lift,-.32*lift
+        hips = Vector((0,0,.926-.18*max(0,src['Shin.L'].x)))
+        pelvis *= lift
+        back *= lift
+        chest *= lift
+        gaze *= lift
 
-    roll = .32*wave if swim else .105*cos(angle) if run else 0
-    set_bone('Hips', pitch(pelvis), hips)
-    set_bone('Spine', pitch(back) @ Quaternion((0,0,1),roll*.45))
+    set_bone('Hips', pitch(pelvis) @ Quaternion((0,0,1),twist), hips)
+    set_bone('Spine', pitch(back) @ Quaternion((0,0,1),(twist+roll)/2))
     torso_rot = pitch(chest) @ Quaternion((0,0,1),roll)
+    if bike:
+        torso_rot @= Quaternion((0,1,0),src['Chest'].y)
     set_bone('Chest', torso_rot)
-    set_bone('Neck', pitch((chest+gaze)/2))
-    set_bone('Head', pitch(gaze))
+    breath = src['Head'].z+.42*roll if swim else src['Head'].z*.5
+    set_bone('Neck', pitch((chest+gaze)/2) @ Quaternion((0,0,1),breath*.5))
+    set_bone('Head', pitch(gaze) @ Quaternion((0,0,1),breath))
 
     for sign, suffix in [(1,'.L'),(-1,'.R')]:
         shoulder, upper, fore, hand, thigh, shin, foot = [
             part+suffix for part in ('Shoulder','UpperArm','Forearm','Hand','Thigh','Shin','Foot')]
         p = (phase + (.5 if sign < 0 else 0)) % 1
-        t = p*tau
-        drive = cos(t)
         set_bone(shoulder, torso_rot)
         if bike:
-            # Shared origin and positive X crank rotation from build_road_bike.py.
-            pedal = Vector((.105*sign,-.170*sin(t),.270+.170*drive))
-            ankle = pedal + Vector((0,.105,.113))
-            foot_pitch = 0
+            # Pedal spindle plus 11 mm platform, keeping the ball of the
+            # shoe planted through ankle flexion. Left starts at top dead center.
+            pedal = Vector((.105*sign,-.170*sin(angle)*sign,.270+.170*cos(angle)*sign))
+            foot_pitch = .20*(src[foot].x+.08)
+            ankle = pedal + Vector((0,0,.011)) + pitch(foot_pitch) @ Vector((0,.105,.102))
             grip = Vector((.195*sign,-.590,.925))
             palm = Vector((-.015*sign,-.072,-.049))
             reach(upper,fore,grip-palm,Vector((.32*sign,.9,-1)))
             set_bone(hand,aim(hand,palm))
         else:
-            spread = .08*sign
-            if run:
-                forward, height, foot_pitch = stride(p)
-                ankle = Vector((.095*sign,-forward,height))
-                swing = cos(t-.29)
-                arm = .28+.79*swing
-                elbow = 1.53-.1*swing
-            elif swim:
-                # Pull below the water and recover elbow-first above the surface.
-                kick = .21*sin(3*t)
-                set_bone(thigh,pitch(tau/4+kick) @ aim(thigh,DOWN))
-                set_bone(shin,pitch(tau/4+kick+.13+.12*cos(3*t)) @ aim(shin,DOWN))
-                foot_pitch = 2.87
-                arm = t-tau/4+.25*sin(t)
-                elbow = .13+.85*sin(t)**2
-                spread = sign*(.14+.65*max(0,-sin(t))**2)
-            elif change:
-                ankle = Vector((sign*.155,sign*.11,.102))
-                foot_pitch = 0
-                arm = -.28+.65*sin(3*angle+.6*sign)
-                elbow = 1.63-.71*dip+.18*drive
-                spread = .26*sign
-            else:
-                ankle = Vector((.17*sign,0,.102))
-                foot_pitch = 0
-                arm = -.28-lift*(2.58+.09*sin(3*angle))
-                elbow = 1.29-lift*.93
-                spread = sign*(.16+.44*lift)
+            def swing(name, bend, spread):
+                return pitch(bend) @ Quaternion((0,1,0),-sign*spread) @ aim(name,DOWN)
 
-            def swing_rotation(name, bend):
-                return pitch(bend) @ Quaternion((0,1,0),-spread) @ aim(name,DOWN)
-            set_bone(upper,swing_rotation(upper,arm))
-            set_bone(fore,swing_rotation(fore,arm-elbow))
-            set_bone(hand,swing_rotation(hand,arm-elbow+.13))
+            if swim:
+                kick = .58*(src[thigh].x-.055)
+                knee = max(.0,src[shin].x+.08)
+                set_bone(thigh,pitch(1.51+kick) @ aim(thigh,DOWN))
+                set_bone(shin,pitch(1.51+kick+.58*knee) @ aim(shin,DOWN))
+                foot_pitch = 2.55+.55*src[foot].x+kick
+                # Unfold the BVH's return sweep above water. The elbow
+                # travels outside the hand, which trails low during recovery.
+                sweep = max(-1.57,min(1.57,src[upper].x+1.22))
+                flex = max(0,-src[fore].x-.22)
+                recovery = p > .5
+                arm = tau/2-sweep if recovery else sweep-.48*flex
+                spread = .10+flex*(.86 if recovery else .30)
+                lower = sweep if recovery else sweep-.48*flex+1.10*flex*(1-2*p)
+                set_bone(upper,swing(upper,arm,spread))
+                set_bone(fore,swing(fore,lower,.07-.22*flex))
+                set_bone(hand,swing(hand,lower+.12,.02))
+            else:
+                if run:
+                    forward, height, foot_pitch = stride(p)
+                    # Preserve the plant while transferring the captured
+                    # knee fold and driving the opposite arm from hip flexion.
+                    fold = src[shin].x
+                    ankle = Vector((.095*sign,-forward,height+.08*(fold-.9)*max(0,height-.15)))
+                    drive = sign*(src['Thigh.R'].x-src['Thigh.L'].x)
+                    arm = .29+.78*drive
+                    elbow = 1.27-.17*src[fore].x
+                    spread = .09
+                elif change:
+                    ankle = Vector((sign*.155,sign*.11,.102))
+                    foot_pitch = 0
+                    arm = chest+src[upper].x
+                    elbow = .37-src[fore].x
+                    spread = .24
+                else:
+                    ankle = Vector((.17*sign,0,.102))
+                    foot_pitch = 0
+                    arm = -.28+lift*(src[upper].x-.06)
+                    elbow = 1.29+lift*(-src[fore].x-1.29)
+                    spread = .16+lift*.45
+                set_bone(upper,swing(upper,arm,spread))
+                set_bone(fore,swing(fore,arm-elbow,-.05))
+                set_bone(hand,swing(hand,arm-elbow+.13,-.06))
         if not swim:
             reach(thigh,shin,ankle,Vector((.065*sign,-1,0)))
         set_bone(foot,pitch(foot_pitch))
 
 
-def animate(rig):
+def animate(rig, motion):
     data = rig.animation_data_create()
     for clip, duration in CLIPS.items():
         action = bpy.data.actions.new(clip)
         data.action = action
         previous = {}
         for i in range(duration+1):
-            bake_pose(rig,clip,i/duration,i+1,previous)
+            bake_pose(rig,clip,i/duration,i+1,previous,motion[clip][i])
         data.action = None
         track = data.nla_tracks.new()
         track.name = clip
@@ -464,34 +559,56 @@ def export():
 
 
 def preview(rig):
-    # Freeze evaluated skin in four views, showing discipline-specific kit.
+    """Render four views and eight evenly spaced poses per clip in race kit."""
+    import numpy as np
     scene = bpy.context.scene
+    bpy.ops.import_scene.gltf(filepath=str(ROOT/'art/exports/road_bike.glb'))
     originals = [o for o in scene.objects if o.type == 'MESH']
     for o in originals:
         o.hide_render = True
-    shots = [('Celebrate',36,None,-2.12,0), ('RunSprint',1,None,-.88,0),
-             ('BikePedal',1,'AeroHelmetMesh',.22,0), ('SwimStroke',9,'SwimCapMesh',1.76,1)]
-    for i,(clip,frame,kit,x,z) in enumerate(shots):
+    bike_meshes = set(scene.objects['RoadBike'].children_recursive)
+    crank = scene.objects['Crankset']
+    for part in [crank, *crank.children]:
+        part.rotation_mode = 'XYZ'
+    copies = []
+
+    def freeze(clip, phase, x, z, yaw, include_bike=False):
         for track in rig.animation_data.nla_tracks:
             track.mute = track.name != clip
-        scene.frame_set(frame)
+        t = 1+phase*CLIPS[clip]
+        scene.frame_set(int(t), subframe=t%1)
+        kit = {'SwimStroke':'SwimCapMesh', 'BikePedal':'AeroHelmetMesh'}.get(clip)
+        crank.rotation_euler.x = tau*phase
+        for pedal in crank.children:
+            pedal.rotation_euler.x = -tau*phase
         deps = bpy.context.evaluated_depsgraph_get()
+        offset = Matrix.Translation((x,0,z)) @ Matrix.Rotation(yaw,4,'Z')
         for src in originals:
-            if src.name in ('AthleteMesh', kit):
+            if src.name in ('AthleteMesh', kit) or (include_bike and src in bike_meshes):
                 mesh = bpy.data.meshes.new_from_object(src.evaluated_get(deps))
-                copy = bpy.data.objects.new('Preview', mesh)
-                collection.objects.link(copy)
-                copy.location = (x,0,z)
-                copy.rotation_euler.z = -i*tau/4
+                obj = bpy.data.objects.new('Preview', mesh)
+                collection.objects.link(obj)
+                copies.append(obj)
+                obj.matrix_world = offset @ src.matrix_world
+
+    def clear():
+        for obj in copies:
+            mesh = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            bpy.data.meshes.remove(mesh)
+        copies.clear()
+
     bpy.ops.object.camera_add(location=(0,-7,1.04),rotation=(tau/4,0,0))
     scene.camera = cam = bpy.context.object
     cam.data.type = 'ORTHO'
-    cam.data.ortho_scale = 5.96
+    cam.data.ortho_scale = 6.4
+    cam.location.z += .84
+    cam.rotation_euler.x -= .12
     scene.world = bpy.data.worlds.new('Studio')
     scene.world.color = (.45,.54,.68)
     bpy.ops.mesh.primitive_plane_add(size=200)
     bpy.context.object.data.materials.append(material('Ground','AABCCA',1))
-    for pos,power,size in [((-3,-4,5),440,4),((4,-2,3),160,3),((1,2,4),370,3)]:
+    for pos,power,size in [((-3,-4,5),530,5),((4,-2,3),240,4),((1,2,4),370,3)]:
         bpy.ops.object.light_add(type='AREA',location=pos)
         light = bpy.context.object
         light.rotation_euler = (Vector((0,0,1))-light.location).to_track_quat('-Z','Y').to_euler()
@@ -500,15 +617,58 @@ def preview(rig):
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 12
     scene.cycles.use_denoising = True
-    scene.render.resolution_x, scene.render.resolution_y = 2086, 840
+    scene.render.resolution_x, scene.render.resolution_y = 2240, 840
     scene.render.resolution_percentage = 100
-    scene.render.filepath = str(ROOT/'art/previews/athlete_rig.png')
+    previews = ROOT/'art/previews'
+    previews.mkdir(exist_ok=True)
+    freeze('Celebrate',.8,-2.50,0,0)
+    freeze('RunSprint',.1,-1.27,0,-tau/4)
+    freeze('BikePedal',0,.17,0,tau/2)
+    freeze('SwimStroke',.25,1.88,1,1.30)
+    scene.render.filepath = str(previews/'athlete_rig.png')
     bpy.ops.render.render(write_still=True)
+    clear()
+
+    # Width, height, yaw, elevation and optical center per cell (metres/radians).
+    layouts = {'SwimStroke':(2.64,1.60,1.30,.17,.82),
+               'RunSprint':(1.50,2.08,1.30,.06,.98),
+               'BikePedal':(2.16,1.90,1.40,.08,.89),
+               'TransitionAction':(1.45,2.08,.78,.10,.97),
+               'Celebrate':(1.55,2.38,.30,.06,1.12)}
+    scene.cycles.samples = 8
+    for clip,(step,height,yaw,elevation,center) in layouts.items():
+        w, h = 1600, round(400*height/step)
+        scene.render.resolution_x, scene.render.resolution_y = w,h
+        cam.data.ortho_scale = 4*step
+        cam.location = (0,-7*cos(elevation),center+7*sin(elevation))
+        cam.rotation_euler.x = tau/4-elevation
+        pixels = np.empty((2,h*w*4),dtype=np.float32)
+        for row in range(2):
+            for col in range(4):
+                phase = (row*4+col)/(7 if clip == 'Celebrate' else 8)
+                freeze(clip, phase, (col-1.5)*step, int(clip=='SwimStroke'),
+                       yaw, clip=='BikePedal')
+            with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+                scene.render.filepath = str(Path(folder)/'row.png')
+                bpy.ops.render.render(write_still=True)
+                image = bpy.data.images.load(scene.render.filepath)
+                image.colorspace_settings.name = 'Non-Color'
+                image.pixels.foreach_get(pixels[1-row])
+                bpy.data.images.remove(image)
+            clear()
+        sheet = bpy.data.images.new(clip,w,h*2,alpha=False)
+        sheet.colorspace_settings.name = 'Non-Color'
+        sheet.pixels.foreach_set(pixels.ravel())
+        sheet.filepath_raw = str(previews/f'athlete_rig__{clip}_sheet.png')
+        sheet.file_format = 'PNG'
+        sheet.save()
+        bpy.data.images.remove(sheet)
 
 
 if __name__ == '__main__':
+    motion = retarget()
     rig = build()
-    animate(rig)
+    animate(rig, motion)
     export()
     if '--preview' in sys.argv:
         preview(rig)

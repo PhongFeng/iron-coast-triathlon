@@ -10,6 +10,19 @@ assets:
     bones: 20
     gear: [SwimCapMesh, AeroHelmetMesh]
     clips: [SwimStroke, BikePedal, RunSprint, TransitionAction, Celebrate]
+    motion_retarget: smitharness-media motion-retarget
+    motion_sources:
+      SwimStroke: swim_freestyle
+      BikePedal: bike_aero_pedal
+      RunSprint: cmu_run_sprint
+      TransitionAction: transition_hurry
+      Celebrate: victory_celebrate
+    contact_sheets:
+      SwimStroke: art/previews/athlete_rig__SwimStroke_sheet.png
+      BikePedal: art/previews/athlete_rig__BikePedal_sheet.png
+      RunSprint: art/previews/athlete_rig__RunSprint_sheet.png
+      TransitionAction: art/previews/athlete_rig__TransitionAction_sheet.png
+      Celebrate: art/previews/athlete_rig__Celebrate_sheet.png
     animation_fps: 30
     root_motion: false
     clip_ticks_60hz: {SwimStroke: 60, BikePedal: 40, RunSprint: 30, TransitionAction: 108, Celebrate: 90}

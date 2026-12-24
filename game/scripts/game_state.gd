@@ -11,6 +11,7 @@ signal race_stepped
 signal race_finished(result: Dictionary)
 signal save_failed(reason: String)
 
+const Ghost := preload("res://scripts/race/ghost_racer.gd")
 const SAVE_VERSION := 2
 const SAVE_PATH := "user://smitharness_save.json"
 
@@ -24,6 +25,7 @@ var race: RaceSimulation.RaceState
 var pb_ticks = null
 var pb_splits_ticks: Array = []
 var pb_trace: Array = []
+var ghost: Ghost
 var ghost_enabled := true
 var sfx_volume := 1.0
 var bgm_volume := 1.0
@@ -37,6 +39,8 @@ func _ready() -> void:
 func set_state(next_state: String) -> void:
 	if next_state == "MENU":
 		race = null
+	if not race or next_state == "RESULTS":
+		ghost = null
 	state = next_state
 	state_changed.emit(state)
 
@@ -57,6 +61,7 @@ func start_race(seed := 42, eligible := true, sampler := Callable()) -> void:
 	simulation = RaceSimulation.new(sampler)
 	race = simulation.reset(seed)
 	race.eligible = eligible
+	ghost = Ghost.new(pb_trace) if eligible and _valid_trace(pb_trace) else null
 	set_state(race.phase)
 
 func step_race(frame: Dictionary = {}) -> void:
@@ -71,11 +76,12 @@ func step_race(frame: Dictionary = {}) -> void:
 			"pickup": pickup_taken.emit(event.id, event.index)
 	if race.phase == "RESULTS":
 		var previous = pb_ticks
+		var previous_splits := pb_splits_ticks.duplicate()
 		var improved := record_finish(race)
 		set_state("RESULTS")
 		race_finished.emit({"ticks": race.elapsed_ticks, "place": race.player.rank,
 			"medal": race.medal, "splits": race.player.splits_ticks.duplicate(),
-			"previous_pb": previous, "new_pb": improved, "session_only": session_only})
+			"previous_pb": previous, "previous_pb_splits": previous_splits, "new_pb": improved, "session_only": session_only})
 	elif state != race.phase:
 		set_state(race.phase)
 	race_stepped.emit()
@@ -113,10 +119,11 @@ func _valid_splits(ticks: Variant, splits: Variant) -> bool:
 	return total == ticks
 
 func _valid_trace(trace: Variant) -> bool:
-	if not trace is Array or trace.is_empty():
+	if not trace is Array or trace.is_empty() or not _valid_splits(pb_ticks, pb_splits_ticks):
 		return false
 	var tick := -1
 	var distance := 0.0
+	var lane := 0.0
 	var stage := 0
 	var boundary := int(pb_splits_ticks[0])
 	for row in trace:
@@ -126,10 +133,13 @@ func _valid_trace(trace: Variant) -> bool:
 			return false
 		if not _number(row[1]) or not _number(row[2]) or absf(row[2]) > 3 or not _whole(row[3]):
 			return false
-		if tick >= 0 and row[0] - tick > 6:
+		if tick >= 0 and row[0] - tick > RaceSimulation.TRACE_INTERVAL:
 			return false
 		if tick == -1 and (row[0] != 0 or row[1] != 0):
 			return false
+		if stage in [RaceConfig.Stage.T1, RaceConfig.Stage.T2] and row[2] != lane:
+			return false
+		lane = row[2]
 		tick = int(row[0])
 		if tick == boundary:
 			stage += 1

@@ -397,21 +397,11 @@ func present(race: RaceSimulation.RaceState, target: int) -> void:
 	beat.add_theme_color_override("font_color", AMBER if p.bonked else MINT)
 
 func _pb_delta(p: RacerState, ticks: int) -> String:
-	var trace := GameState.pb_trace
-	if trace.is_empty():
+	if not GameState.ghost or not GameState.race.eligible:
 		return "PB    —"
-	var lo := 0
-	var hi := trace.size()-1
-	while lo < hi:
-		var mid := (lo+hi) >> 1
-		if trace[mid][3] < p.stage or trace[mid][1] < p.progress_m:
-			lo = mid+1
-		else:
-			hi = mid
-	var reference: float = trace[lo][0]
-	if lo and trace[lo][1] > trace[lo-1][1]:
-		var weight := inverse_lerp(trace[lo-1][1], trace[lo][1], p.progress_m)
-		reference = lerpf(trace[lo-1][0], reference, weight)
+	var reference := GameState.ghost.reference_ticks(p.stage, p.progress_m)
+	if reference < 0:
+		return "PB    —"
 	return "PB    %+.2f s" % ((ticks-reference)/60.0)
 
 func _draw_ring() -> void:

@@ -105,3 +105,9 @@ Capture combined output until Godot exits. The verifier's JSON report can omit e
 godot --headless --verbose --path game res://tests/test_runner.tscn >headless.log 2>&1
 python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 183
 ```
+
+### Personal-best playback
+
+At eligible race start GameState snapshots the validated v2 rows into a Ghost instance. Its reference_ticks(stage, metres) returns fractional arrival ticks or −1 for an invalid query. The HUD retains its timing comparison when ghost_enabled hides the model. Results include previous_pb_splits alongside previous_pb, captured before saving an improvement.
+
+Main owns one PBGhost racer scene outside Racers during playback. The view uses two local translucent materials, no shadows or wake, and manual animation seeking. It skips posing at gaps of 180 m or more and hides at the recorded finish. Pause stops presentation. Restart, menu and results free the view. Preview attempts never write a record.

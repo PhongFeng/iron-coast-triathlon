@@ -1,0 +1,157 @@
+extends RefCounted
+
+const S := RaceConfig.Stage
+var checks := []
+var result: Dictionary
+
+func check(label: String, passed: bool) -> void:
+	checks.append({"name": "ghost_" + label, "passed": passed})
+
+func _finished(data: Dictionary) -> void:
+	result = data
+
+func _race(main: Node, push := false) -> RaceSimulation.RaceState:
+	main._on_start_pressed()
+	var race := GameState.race
+	var visible_stages := {}
+	for i in 20000:
+		GameState.step_race({"steer": 1 if race.elapsed_ticks < 35 else 0, "push": push, "draft": true})
+		if race.phase == "RESULTS":
+			break
+		if race.elapsed_ticks % 60 == 1 or race.player.stage_ticks == 1:
+			main._present(0.0)
+			var view = main.ghost_view
+			if view and view.visible:
+				visible_stages[view.stage] = String(view.player.current_animation)
+	if not push and result.previous_pb != null:
+		check("clips" if GameState.ghost_enabled else "disabled", visible_stages == (
+			{0:"SwimStroke", 1:"TransitionAction", 2:"BikePedal", 3:"TransitionAction", 4:"RunSprint"}
+			if GameState.ghost_enabled else {}))
+	return race
+
+func _samples(main: Node) -> void:
+	var ghost := GameState.ghost
+	var prev := -1
+	var ordered := true
+	var matched := true
+	var entries := [0]
+	for duration in GameState.pb_splits_ticks:
+		entries.append(entries.back() + duration)
+	var boundaries := []
+	for row in GameState.pb_trace:
+		var tick := int(row[0])
+		ordered = ordered and tick > prev and tick - prev <= 6
+		prev = tick
+		var pose := ghost.sample(tick)
+		matched = matched and pose.progress_m == row[1] and pose.lateral_offset == row[2] and pose.stage == row[3]
+		if tick in entries:
+			boundaries.append(tick)
+			matched = matched and pose.stage == entries.find(tick) and pose.stage_ticks == 0 \
+				and pose.progress_m == RaceConfig.START[pose.stage] \
+				and ghost.reference_ticks(pose.stage, pose.progress_m) == tick
+	check("ordered_boundaries", ordered and boundaries == entries and prev == GameState.pb_ticks)
+	check("exact_samples_and_hud", matched)
+	var first: Array = GameState.pb_trace[1]
+	var midpoint := ghost.sample(3)
+	check("interpolation", first[0] == 6 and midpoint.progress_m == first[1]/2.0 \
+		and midpoint.lateral_offset == first[2]/2.0 and ghost.reference_ticks(0, midpoint.progress_m) == 3)
+	for stage in [S.T1, S.T2]:
+		var held := true
+		for tick in range(entries[stage], entries[stage+1]):
+			var pose := ghost.sample(tick)
+			held = held and pose.stage == stage and pose.progress_m == RaceConfig.START[stage] \
+				and pose.stage_ticks == tick - entries[stage]
+		check("pad_%d" % stage, held)
+	var view = main.ghost_view
+	ghost.present(view, main.course, entries[S.BIKE], 0)
+	check("cull", not view.visible)
+	ghost.present(view, main.course, entries[S.BIKE], 300)
+	check("bike", view.visible and view.bicycle.visible and view.helmet.visible and not view.cap.visible \
+		and view.transform == main.course.sample(300, ghost.pose.lateral_offset).transform)
+
+func _restart(main: Node) -> void:
+	var released := true
+	for i in 3:
+		main._on_restart_pressed()
+		for tick in 195:
+			GameState.step_race()
+		main._present(0.0)
+		var view = main.ghost_view
+		var suit = view.skeleton.get_node("AthleteMesh")
+		var tint: WeakRef = weakref(suit.get_active_material(0))
+		var before: Transform3D = view.transform
+		GameState.set_state("PAUSED")
+		GameState.step_race()
+		main._process(1.0)
+		main._on_resume_pressed()
+		main._present(0.0)
+		released = released and GameState.race.elapsed_ticks == 15 and view.transform == before \
+			and main.get_node("Racers").get_child_count() == 6 and main.get_node("PBGhost") == view \
+			and tint.get_ref().albedo_color.a < 1 and suit.mesh.surface_get_material(0).albedo_color.a == 1
+		if i == 2:
+			GameState.set_state("MENU")
+		else:
+			main._on_restart_pressed()
+		released = released and not is_instance_valid(view) and tint.get_ref() == null
+	check("pause_restart_menu_release", released)
+
+func run(main: Node) -> Array:
+	var original := GameState.save_path
+	GameState.save_path = "user://ghost_%d_%d.json" % [get_instance_id(), Time.get_ticks_usec()]
+	GameState.load_save()
+	GameState.race_finished.connect(_finished)
+	GameState.ghost_enabled = false
+	var baseline := _race(main)
+	GameState.load_save()
+	check("roundtrip", not GameState.session_only and not GameState.ghost_enabled \
+		and GameState.pb_ticks == baseline.elapsed_ticks and GameState.pb_splits_ticks == baseline.player.splits_ticks \
+		and GameState.pb_trace.size() == baseline.trace.size())
+	var saved := FileAccess.get_sha256(GameState.save_path)
+	var off := _race(main)
+	GameState.ghost_enabled = true
+	main._on_start_pressed()
+	for i in 181:
+		GameState.step_race()
+	main._present(0.0)
+	if GameState.ghost and main.ghost_view:
+		_samples(main)
+		GameState.pb_trace[1][1] = 100
+		check("snapshot", GameState.ghost.sample(6).progress_m < 1)
+		GameState.load_save()
+		GameState.ghost_enabled = true
+		_restart(main)
+	else:
+		check("mounted", false)
+	var on := _race(main)
+	var same := on.medal == off.medal and on.elapsed_ticks == off.elapsed_ticks and on.racers.size() == 6
+	for racer in on.racers:
+		same = same and racer.snapshot() == off.racers[racer.id].snapshot()
+	check("outcome_independent", same and not main.ghost_view and not GameState.ghost)
+	check("abandon_and_tie", not result.new_pb and saved == FileAccess.get_sha256(GameState.save_path))
+	var fast := _race(main, true)
+	check("previous_splits", result.new_pb and result.previous_pb_splits == baseline.player.splits_ticks \
+		and result.previous_pb == baseline.elapsed_ticks and not GameState.record_finish(baseline))
+	GameState.load_save()
+	check("fastest", GameState.pb_ticks == fast.elapsed_ticks and GameState.pb_trace.back()[1] == 2000 \
+		and GameState.pb_trace.back()[0] == fast.elapsed_ticks)
+	var payload := GameState._read(GameState.save_path)
+	var bad := GameState.pb_trace.duplicate(true)
+	bad.remove_at(1)
+	var rejected := true
+	for trace in [null, bad, [[0, 0, 0, 0], ["oops"]], fast.trace]:
+		payload.pb_trace = trace
+		if trace == fast.trace:
+			payload.version = 1
+		var file := FileAccess.open(GameState.save_path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(payload))
+		file.close()
+		GameState.load_save()
+		main._on_start_pressed()
+		rejected = rejected and not GameState.ghost and GameState.pb_trace.is_empty()
+	check("invalid_and_legacy", rejected)
+	GameState.set_state("MENU")
+	GameState.race_finished.disconnect(_finished)
+	DirAccess.remove_absolute(GameState.save_path)
+	GameState.save_path = original
+	GameState.load_save()
+	return checks

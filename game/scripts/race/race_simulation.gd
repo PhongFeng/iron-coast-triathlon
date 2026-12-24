@@ -4,6 +4,7 @@ extends RefCounted
 const C = preload("res://scripts/race/race_config.gd")
 const S := C.Stage
 const E := C.Effort
+const TRACE_INTERVAL := 6
 const DT := 1.0 / C.HZ
 
 class RaceState:
@@ -58,7 +59,7 @@ func step(state: RaceState, frame: Dictionary = {}) -> Array[Dictionary]:
 	standings.sort_custom(_ahead)
 	for i in standings.size():
 		standings[i].rank = i + 1
-	if state.elapsed_ticks % 6 == 0 or state.player.stage_ticks == 0:
+	if state.elapsed_ticks % TRACE_INTERVAL == 0 or state.player.stage_ticks == 0:
 		_record(state)
 	if state.player.stage == S.FINISH:
 		state.phase = "RESULTS"

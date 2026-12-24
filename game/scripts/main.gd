@@ -10,6 +10,7 @@ const S := C.Stage
 @onready var ui := $UI
 @onready var menu: VBoxContainer = ui.menu
 
+var ghost_view: Node3D
 var lineup := RaceSimulation.RaceState.new(42)
 
 func _ready() -> void:
@@ -80,6 +81,13 @@ func _present(delta: float, snap := false) -> void:
 				var overlap := maxf(0.0, 0.62 - absf(separation))
 				lane += side * overlap * (1.0 - smoothstep(0, 2, gap))
 			view.present(r, course, delta, lane, r.id == target)
+	if GameState.ghost and GameState.ghost_enabled and race.eligible and race.phase == "PLAYING":
+		if not ghost_view:
+			ghost_view = GameState.ghost.create_view()
+			add_child(ghost_view)
+		GameState.ghost.present(ghost_view, course, race.elapsed_ticks, p.progress_m)
+	else:
+		_clear_ghost()
 	camera.follow(course, p, delta, snap)
 	ui.present(race, target)
 
@@ -87,7 +95,14 @@ func _on_stage_changed(id: int, _stage: int, _ticks: int) -> void:
 	if id == 0:
 		controls.clear_edges()
 
+func _clear_ghost() -> void:
+	if ghost_view:
+		ghost_view.free()
+		ghost_view = null
+
 func _on_state_changed(state: String) -> void:
+	if state in ["MENU", "COUNTDOWN", "RESULTS"]:
+		_clear_ghost()
 	# Keep steering and effort held through GO. Pause already cleared all holds.
 	if state == "PLAYING":
 		controls.clear_edges()

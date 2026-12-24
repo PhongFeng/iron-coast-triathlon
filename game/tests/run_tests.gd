@@ -64,6 +64,7 @@ func _run_all() -> Array:
 	# Mount the checked instance so its UI owns and frees its controls.
 	if is_instance_valid(main) and main is Node3D:
 		checks.append_array(_race_flow(main))
+		checks.append_array(preload("res://tests/test_ghost_racer.gd").new().run(main))
 		main.free()
 	results.append_array(checks)
 	return results

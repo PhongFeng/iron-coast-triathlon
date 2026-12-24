@@ -13,3 +13,18 @@ assets:
     blender_forward: "-Y"
     gltf_forward: "+Z"
     course_yaw_degrees: 180
+  - id: road_bike
+    script: art/blender/build_road_bike.py
+    seed: 0
+    export: art/exports/road_bike.glb
+    game_copy: game/assets/models/road_bike.glb
+    preview: art/previews/road_bike.png
+    triangles: 4972
+    materials: [BikeFrame_Primary, RoadRubber, CarbonRim, BrushedDrive, Porcelain, SeaGlass]
+    pivots: [FrontWheel, RearWheel, Crankset, Handlebar, PedalLeft, PedalRight]
+    wheel_radius_m: 0.340
+    crank_radius_m: 0.170
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+    course_yaw_degrees: 180

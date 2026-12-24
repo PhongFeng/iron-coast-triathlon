@@ -203,7 +203,7 @@ func _finish(frame: Dictionary) -> RaceSimulation.RaceState:
 			break
 	return race
 
-func _paced(optimized: bool) -> Array:
+func _paced(optimized: bool) -> RaceSimulation.RaceState:
 	var race := sim.reset()
 	var p := race.player
 	for t in 24000:
@@ -220,7 +220,7 @@ func _paced(optimized: bool) -> Array:
 		sim.step(race, frame)
 		if race.phase == "RESULTS":
 			break
-	return p.splits_ticks
+	return race
 
 func _finishes() -> void:
 	var slow := _finish({"ease": true})
@@ -252,9 +252,16 @@ func _finishes() -> void:
 	for row in neutral.trace:
 		if stages.is_empty() or stages.back() != row[3]:
 			stages.append(row[3])
+	var clean := _paced(false)
+	var optimized := _paced(true)
+	check("m2_clock_and_pb", Engine.physics_ticks_per_second == 60 and C.HZ == 60
+		and C.COURSE_ID == "iron_coast_v1" and neutral.course_id == "iron_coast_v1")
+	check("baseline_result", neutral.elapsed_ticks == 21157 and p.finish_ticks == 21157 and neutral.medal == "Bronze")
+	check("clean_result", clean.elapsed_ticks == 20203 and clean.player.finish_ticks == 20203 and clean.medal == "Silver")
+	check("optimized_result", optimized.elapsed_ticks == 17486 and optimized.player.finish_ticks == 17486 and optimized.medal == "Gold")
 	check("baseline_splits", p.splits_ticks == [7570, 330, 5652, 330, 7275])
-	check("clean_splits", _paced(false) == [7570, 132, 5122, 132, 7247])
-	check("optimized_splits", _paced(true) == [6393, 132, 4759, 132, 6070])
+	check("clean_splits", clean.player.splits_ticks == [7570, 132, 5122, 132, 7247])
+	check("optimized_splits", optimized.player.splits_ticks == [6393, 132, 4759, 132, 6070])
 	check("stage_order_and_clock", stages == [0,1,2,3,4,5] and p.splits_ticks.size() == 5
 		and p.splits_ticks.reduce(func(a,b): return a+b) == p.finish_ticks and neutral.medal == "Bronze")
 	check("medal_cutoffs", C.medal(19200) == "Gold" and C.medal(19201) == "Silver"

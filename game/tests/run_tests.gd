@@ -37,6 +37,7 @@ func _ready() -> void:
 
 	var checks := preload("res://tests/test_race_simulation.gd").new().run()
 	checks.append_array(preload("res://tests/test_course.gd").new().run())
+	checks.append_array(preload("res://tests/test_audio_manager.gd").new().run())
 	# Mount the checked instance so its UI owns and frees its controls.
 	if is_instance_valid(main) and main is Node3D:
 		checks.append_array(_race_flow(main))
@@ -69,9 +70,7 @@ func _race_flow(main: Node) -> Array:
 	GameState.load_save()
 	GameState.set_state("MENU")
 	add_child(main)
-	var total := preload("res://tests/test_course.gd").triangles(main)
-	print("Race triangles (all stages): ", total)
-	checks.append({"name":"race_scene_budget", "passed":total > 0 and total <= 150000})
+	checks.append_array(preload("res://tests/test_coastal_assets.gd").new().run(main))
 	checks.append_array(_racer_models(main))
 	var cues: Array[String] = []
 	var record := func(cue: String): cues.append(cue)

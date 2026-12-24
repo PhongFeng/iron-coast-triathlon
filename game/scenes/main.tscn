@@ -9,9 +9,13 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/race_ui.tscn" id="5_ui"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
-sky_top_color = Color(0.12, 0.53, 0.92, 1)
-sky_horizon_color = Color(0.74, 0.9, 0.95, 1)
-ground_horizon_color = Color(0.74, 0.9, 0.95, 1)
+sky_top_color = Color(0.11, 0.45, 0.86, 1)
+sky_horizon_color = Color(0.86, 0.89, 0.90, 1)
+sky_curve = 0.14
+ground_bottom_color = Color(0.14, 0.30, 0.42, 1)
+ground_horizon_color = Color(0.76, 0.86, 0.92, 1)
+sun_angle_max = 18.0
+sun_curve = 0.08
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMaterial")
@@ -19,12 +23,17 @@ sky_material = SubResource("SkyMaterial")
 [sub_resource type="Environment" id="Environment"]
 background_mode = 2
 sky = SubResource("Sky")
-ambient_light_source = 2
-ambient_light_color = Color(0.79, 0.88, 1, 1)
-ambient_light_energy = 0.45
+ambient_light_source = 3
+ambient_light_color = Color(0.84, 0.90, 0.98, 1)
+ambient_light_sky_contribution = 0.65
+ambient_light_energy = 0.55
+tonemap_mode = 3
+tonemap_exposure = 1.06
+tonemap_white = 4.5
 fog_enabled = true
-fog_light_color = Color(0.69, 0.86, 0.94, 1)
-fog_density = 0.0019
+fog_light_color = Color(0.80, 0.88, 0.92, 1)
+fog_sun_scatter = 0.18
+fog_density = 0.0014
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -33,11 +42,12 @@ script = ExtResource("1_main")
 environment = SubResource("Environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-42, -38, 0)
-light_energy = 0.54
-light_specular = 0.1
+rotation_degrees = Vector3(-40, -34, 0)
+light_color = Color(1.0, 0.95, 0.86, 1)
+light_energy = 1.02
+light_specular = 0.25
 shadow_enabled = true
-directional_shadow_max_distance = 80.0
+directional_shadow_max_distance = 110.0
 
 [node name="CoastalCourse" parent="." instance=ExtResource("3_course")]
 

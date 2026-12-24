@@ -1,10 +1,11 @@
 extends RefCounted
 
 const CourseTests = preload("res://tests/test_course.gd")
-# Representative mounted instance for each import, including both batched props.
+# Representative mounted instance for each import, including all M5 AI-sculpted hero landmarks.
 const PROPS := {
 	"aid_station":"Tent550", "coastal_bridge_arch":"BridgeArch", "finish_arch":"FinishArch",
 	"palm_tree":"PalmsLeft", "swim_buoy":"Buoys0", "transition_rack":"T1Rack1",
+	"coastal_lighthouse":"CoastalLighthouses", "palm_tree_hero":"HeroPalms", "coastal_villa":"CoastalVillas",
 }
 
 func run(main: Node) -> Array:
@@ -24,6 +25,18 @@ func run(main: Node) -> Array:
 		if model:
 			model.free()
 	checks.append({"name":"nested_coastal_triangles", "passed":nested})
+
+	var bluffs_ok := true
+	for bluff_name in ["BluffBayHeadland", "BluffRoadSouth", "BluffRoadNorth", "BluffPromenade"]:
+		var bnode := course.get_node_or_null(bluff_name) as MeshInstance3D
+		bluffs_ok = bluffs_ok and bnode != null and bnode.mesh != null and CourseTests.triangles(bnode) >= 32
+	checks.append({"name":"organic_coastal_bluffs", "passed":bluffs_ok})
+
+	var env_node := main.get_node_or_null("Environment") as WorldEnvironment
+	var env_ok := env_node != null and env_node.environment != null \
+		and env_node.environment.tonemap_mode == Environment.TONE_MAPPER_ACES \
+		and env_node.environment.fog_enabled
+	checks.append({"name":"aces_filmic_coastal_atmosphere", "passed":env_ok})
 
 	for label in ["Atlantic", "Lagoon"]:
 		var water := course.get_node_or_null(label) as MeshInstance3D

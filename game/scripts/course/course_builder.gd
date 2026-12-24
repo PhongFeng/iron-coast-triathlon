@@ -7,6 +7,9 @@ const RACK = preload("res://assets/models/transition_rack.glb")
 const BRIDGE = preload("res://assets/models/coastal_bridge_arch.glb")
 const FINISH = preload("res://assets/models/finish_arch.glb")
 const TENT = preload("res://assets/models/aid_station.glb")
+const LIGHTHOUSE = preload("res://assets/models/coastal_lighthouse.glb")
+const PALM_HERO = preload("res://assets/models/palm_tree_hero.glb")
+const VILLA = preload("res://assets/models/coastal_villa.glb")
 const WHITE := Color("#fff8e5")
 const NAVY := Color("#12304b")
 const RED := Color("#f44028")
@@ -25,6 +28,7 @@ func build(course: Path3D) -> void:
 	_road()
 	_bridge()
 	_promenade()
+	_hero_landmarks()
 	for m in F.GATES:
 		_gate(m, F.GATES[m])
 	for p in F.AIDS:
@@ -40,11 +44,22 @@ func _material(color: Color, glow := false) -> StandardMaterial3D:
 	if not materials.has(key):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
-		mat.roughness = 0.94
-		mat.metallic_specular = 0.12
+		mat.roughness = 0.92
+		mat.metallic_specular = 0.14
 		mat.emission_enabled = glow
 		mat.emission = color
 		mat.emission_energy_multiplier = 0.55
+		materials[key] = mat
+	return materials[key]
+
+func _vertex_material(rough := 0.92) -> StandardMaterial3D:
+	var key := "vcol_" + str(rough)
+	if not materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color.WHITE
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = rough
+		mat.metallic_specular = 0.10
 		materials[key] = mat
 	return materials[key]
 
@@ -61,7 +76,7 @@ func _place(scene: PackedScene, t: Transform3D, label: String) -> void:
 	prop.transform = t
 	path.add_child(prop, true)
 
-# Both repeated assets are single meshes authored at the origin.
+# Repeated PBR assets authored at the origin, preserving imported surface materials.
 func _batch_model(scene: PackedScene, transforms: Array[Transform3D], label: String) -> void:
 	var model := scene.instantiate()
 	var source := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
@@ -78,8 +93,7 @@ func _batch_model(scene: PackedScene, transforms: Array[Transform3D], label: Str
 	path.add_child(node)
 
 func _flush() -> void:
-	var paint := _material(Color.WHITE).duplicate() as StandardMaterial3D
-	paint.vertex_color_use_as_albedo = true
+	var paint := _vertex_material(0.92)
 	var marking := PlaneMesh.new()
 	marking.size = Vector2.ONE
 	var shapes := {"Box": BoxMesh.new(), "Paint": marking}
@@ -138,6 +152,123 @@ func _strip(label: String, a: int, b: int, left: float, right: float, height: fl
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_mesh(label, mesh, color, glow)
 
+# Continuous smooth-shaded coastal bluff ridge with stratified Mediterranean limestone & scrub vertex colors.
+func _bluff(label: String, a: int, b: int, side: float, base_x: float,
+		width: float, peak_h: float, step := 20) -> void:
+	var stations := PackedFloat32Array()
+	var m := float(a)
+	while m < float(b):
+		stations.append(m)
+		m += float(step)
+	stations.append(float(b))
+
+	var rows := stations.size()
+	var cols := 5
+	var grid: Array[Array] = []
+	var cols_rgb: Array[Array] = []
+	var strata: Array[Color] = [
+		Color("#e4c796"), # warm sand apron
+		Color("#d6b482"), # sun-baked limestone lower wall
+		Color("#c49669"), # terracotta ochre mid-cliff strata
+		Color("#7d9b54"), # olive-sage coastal macchia crest
+		Color("#5a7c45"), # deep Mediterranean hillside backslope
+	]
+	for r in rows:
+		var sm: float = stations[r]
+		var end_taper := clampf(minf(sm - float(a), float(b) - sm) / 48.0, 0.0, 1.0)
+		end_taper = end_taper * end_taper * (3.0 - 2.0 * end_taper)
+		var ridge := peak_h * (0.68 + 0.32 * sin(sm * 0.043) + 0.16 * cos(sm * 0.107)) * end_taper
+		var jitter_x := 2.4 * sin(sm * 0.071 + side)
+		var row_pts: Array[Vector3] = []
+		var row_col: Array[Color] = []
+		var prof_x: PackedFloat32Array = PackedFloat32Array([0.0, 0.18, 0.44, 0.72, 1.0])
+		var prof_y: PackedFloat32Array = PackedFloat32Array([-0.35, 0.44, 0.88, 1.0, 0.22])
+		for c in cols:
+			var lat: float = side * (base_x + jitter_x + prof_x[c] * width)
+			var elev: float = -0.35 if c == 0 else maxf(-0.2, ridge * prof_y[c] + 0.8 * sin(sm * 0.13 + c * 1.4) * end_taper)
+			row_pts.append(_frame(sm, lat, elev).origin)
+			var shade := 0.94 + 0.06 * sin(sm * 0.09 + c)
+			row_col.append(strata[c] * Color(shade, shade, shade, 1.0))
+		grid.append(row_pts)
+		cols_rgb.append(row_col)
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in rows - 1:
+		for c in cols - 1:
+			var p00: Vector3 = grid[r][c]
+			var p10: Vector3 = grid[r + 1][c]
+			var p01: Vector3 = grid[r][c + 1]
+			var p11: Vector3 = grid[r + 1][c + 1]
+			var c00: Color = cols_rgb[r][c]
+			var c10: Color = cols_rgb[r + 1][c]
+			var c01: Color = cols_rgb[r][c + 1]
+			var c11: Color = cols_rgb[r + 1][c + 1]
+			if side > 0.0:
+				st.set_color(c00); st.add_vertex(p00)
+				st.set_color(c01); st.add_vertex(p01)
+				st.set_color(c10); st.add_vertex(p10)
+				st.set_color(c10); st.add_vertex(p10)
+				st.set_color(c01); st.add_vertex(p01)
+				st.set_color(c11); st.add_vertex(p11)
+			else:
+				st.set_color(c00); st.add_vertex(p00)
+				st.set_color(c10); st.add_vertex(p10)
+				st.set_color(c01); st.add_vertex(p01)
+				st.set_color(c10); st.add_vertex(p10)
+				st.set_color(c11); st.add_vertex(p11)
+				st.set_color(c01); st.add_vertex(p01)
+	st.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = st.commit()
+	node.material_override = _vertex_material(0.94)
+	path.add_child(node, true)
+
+# Sculpted limestone island outcrop for coastal lighthouses (smooth normals, low tris).
+func _outcrop(label: String, center: Transform3D, rx: float, rz: float, h: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := 3
+	var segs := 14
+	var ring_pts: Array[Array] = []
+	var ring_cols: Array[Color] = [Color("#a98c68"), Color("#c8ad83"), Color("#899d5d")]
+	for ri in rings:
+		var t_r := float(ri) / float(rings - 1)
+		var rad := lerpf(1.0, 0.56, t_r)
+		var elev := lerpf(-0.9, h, t_r)
+		var pts: Array[Vector3] = []
+		for si in segs:
+			var ang := TAU * float(si) / float(segs)
+			var lump := 1.0 + 0.14 * sin(ang * 3.0 + ri) + 0.08 * cos(ang * 5.0)
+			pts.append(center * Vector3(cos(ang) * rx * rad * lump, elev, sin(ang) * rz * rad * lump))
+		ring_pts.append(pts)
+	var top_center := center * Vector3(0, h + 0.18, 0)
+	for ri in rings - 1:
+		for si in segs:
+			var nxt := (si + 1) % segs
+			var a: Vector3 = ring_pts[ri][si]
+			var b: Vector3 = ring_pts[ri][nxt]
+			var c: Vector3 = ring_pts[ri + 1][si]
+			var d: Vector3 = ring_pts[ri + 1][nxt]
+			st.set_color(ring_cols[ri]); st.add_vertex(a)
+			st.set_color(ring_cols[ri + 1]); st.add_vertex(c)
+			st.set_color(ring_cols[ri]); st.add_vertex(b)
+			st.set_color(ring_cols[ri]); st.add_vertex(b)
+			st.set_color(ring_cols[ri + 1]); st.add_vertex(c)
+			st.set_color(ring_cols[ri + 1]); st.add_vertex(d)
+	for si in segs:
+		var nxt := (si + 1) % segs
+		st.set_color(ring_cols[2]); st.add_vertex(top_center)
+		st.set_color(ring_cols[2]); st.add_vertex(ring_pts[rings - 1][nxt])
+		st.set_color(ring_cols[2]); st.add_vertex(ring_pts[rings - 1][si])
+	st.generate_normals()
+	var node := MeshInstance3D.new()
+	node.name = label
+	node.mesh = st.commit()
+	node.material_override = _vertex_material(0.95)
+	path.add_child(node, true)
+
 func _beam(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 	var axis := (b - a).normalized()
 	var side := Vector3.RIGHT if absf(axis.y) > 0.99 else Vector3.UP
@@ -149,7 +280,7 @@ func _bay() -> void:
 	var grid := PlaneMesh.new()
 	grid.size = Vector2(130, F.T1 + 24)
 	grid.subdivide_width = 11
-	grid.subdivide_depth = 161
+	grid.subdivide_depth = 110
 	var arrays := grid.get_mesh_arrays()
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	for i in points.size():
@@ -177,20 +308,13 @@ func _bay() -> void:
 				for arm in [-1, 1]:
 					_beam(_frame(m, x, 0.055).origin,
 						_frame(m + (-1 if assist else 1), x + arm * 0.48, 0.055).origin, 0.095, color)
+	# Distant sunlit coastal headland silhouettes framing the horizon
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 421
-	for m in range(70, 2250, 95):
+	for m in range(120, 2200, 180):
 		for side in [-1, 1]:
-			var t := Transform3D(Basis.IDENTITY, Vector3(side * rng.randf_range(340, 470), -9, -m))
-			_prop(t, Vector3(270, rng.randf_range(40, 140), 260), Color("#528c93"), "Rock")
-	for m in [205, 510, 940, 1300, 1700, 1990]:
-		var t := _frame(m, -46)
-		t.origin.y = 0
-		_prop(t, Vector3(24, 6, 22), Color("#ad8965"), "Rock")
-		_prop(t.translated_local(Vector3.UP * 10), Vector3(6, 16, 6), WHITE, "Rock")
-		_prop(t.translated_local(Vector3.UP * 18), Vector3(5.6, 1, 5.6), RED, "Post")
-		_prop(t.translated_local(Vector3.UP * 19.6), Vector3(3.2, 2.3, 3.2), NAVY, "Post")
-		_prop(t.translated_local(Vector3.UP * 22), Vector3(5, 2.6, 5), RED, "Cone")
+			var t := Transform3D(Basis.IDENTITY, Vector3(side * rng.randf_range(350, 470), -9, -m))
+			_prop(t, Vector3(280, rng.randf_range(44, 128), 260), Color("#63949c"), "Rock")
 
 func _road() -> void:
 	_strip("Beach", 300, 600, -30, 45, -0.06, SAND)
@@ -203,12 +327,11 @@ func _road() -> void:
 		for m in range(320, 1380, 10):
 			_prop(_frame(m, x, 0.42), Vector3(0.14, 0.84, 0.14), NAVY)
 			_beam(_frame(m, x, 0.8).origin, _frame(m+10, x, 0.8).origin, 0.18, WHITE)
-	for m in range(355, 1390, 17):
-		if m > 580 and m < 1020:
-			continue
-		var h := 9 + 6 * sin(m * 0.1)
-		_prop(_frame(m, 22, h / 2 - 1), Vector3(27, h, 28), Color("#d9bc91"), "Rock")
-		_prop(_frame(m, 22, h - 1), Vector3(18, 1, 19), Color("#77a451"), "Post")
+	# Continuous sculpted Mediterranean coastal limestone bluffs (replaces blocky stepped boxes)
+	_bluff("BluffBayHeadland", 40, 285, 1.0, 28.0, 32.0, 13.5, 25)
+	_bluff("BluffRoadSouth", 315, 585, 1.0, 13.5, 36.0, 15.5, 20)
+	_bluff("BluffRoadNorth", 1020, 1390, 1.0, 13.5, 36.0, 16.0, 20)
+	_bluff("BluffPromenade", 1410, 2025, 1.0, 29.0, 38.0, 14.5, 25)
 
 func _bridge() -> void:
 	for side in [-1, 1]:
@@ -232,21 +355,48 @@ func _promenade() -> void:
 		var x: float = 5.7 * side
 		_strip("Curb", 1400, 2030, x - 0.28, x + 0.28, 0.025, WHITE)
 		var palms: Array[Transform3D] = []
-		for m in range(1426 if side < 0 else 1456, 2025, 60):
-			var tree := _frame(m, side * 7.6, -0.07)
+		for m in range(1480 if side < 0 else 1550, 2005, 220):
+			var tree := _frame(m, side * 7.8, -0.07)
 			tree = tree.rotated_local(Vector3.UP, m * 0.37)
 			palms.append(tree.scaled_local(Vector3.ONE * (1.06 + 0.13 * sin(m))))
 		_batch_model(PALM, palms, "PalmsLeft" if side < 0 else "PalmsRight")
 		for m in range(1910, 2000, 8):
 			_prop(_frame(m, x, 2.5), Vector3(0.08, 5, 0.08), NAVY)
 			_prop(_frame(m, x + side * 0.54, 3.5), Vector3(1.08, 3, 0.08), RED if m % 16 == 6 else GOLD)
-	for m in range(1426, 2025, 16):
-		var h := 8 + 3 * cos(m)
-		_prop(_frame(m, 19, h/2 - 0.1), Vector3(11, h, 14), WHITE if m % 3 else SAND)
-		_prop(_frame(m, 19, h), Vector3(12, 0.5, 15), RED)
-		for j in [2, 5]:
-			_prop(_frame(m, 13.45, j), Vector3(0.2, 1.35, 10), TEAL)
 	_prop(_frame(1900, 0, 0.02), Vector3(12, 0.02, 1), GOLD)
+
+func _hero_landmarks() -> void:
+	# 1. AI-sculpted Mediterranean red-and-white striped coastal lighthouses on bay outcrops
+	var lighthouses: Array[Transform3D] = []
+	for spec: Array in [[215.0, -26.0, 2.1, 0.45]]:
+		var base_t: Transform3D = _frame(float(spec[0]), float(spec[1]), 0.0)
+		base_t.origin.y = 0.0
+		_outcrop("LighthouseRock%d" % int(spec[0]), base_t, 10.5, 9.5, float(spec[2]))
+		var lh_t: Transform3D = base_t.translated_local(Vector3(0, float(spec[2]), 0)).rotated_local(Vector3.UP, float(spec[3]))
+		lighthouses.append(lh_t)
+	_batch_model(LIGHTHOUSE, lighthouses, "CoastalLighthouses")
+
+	# 2. Lush AI-sculpted hero coastal palms anchoring T1 beach, T2 entry, mid-promenade & finish
+	var hero_palms: Array[Transform3D] = []
+	var palm_specs := [
+		[314.0, -8.6, 0.4, 1.10],
+		[1978.0, -8.4, -0.5, 1.15],
+	]
+	for sp: Array in palm_specs:
+		var pt: Transform3D = _frame(float(sp[0]), float(sp[1]), -0.06).rotated_local(Vector3.UP, float(sp[2])).scaled_local(Vector3.ONE * float(sp[3]))
+		hero_palms.append(pt)
+	_batch_model(PALM_HERO, hero_palms, "HeroPalms")
+
+	# 3. Sunlit Mediterranean limestone & terracotta coastal villas replacing primitive boxes
+	var villas: Array[Transform3D] = []
+	var villa_specs := [
+		[1565.0, 19.4, -0.05, -PI * 0.50, 1.06],
+		[1885.0, 19.8, -0.05, -PI * 0.48, 1.10],
+	]
+	for vs: Array in villa_specs:
+		var vt: Transform3D = _frame(float(vs[0]), float(vs[1]), float(vs[2])).rotated_local(Vector3.UP, float(vs[3])).scaled_local(Vector3.ONE * float(vs[4]))
+		villas.append(vt)
+	_batch_model(VILLA, villas, "CoastalVillas")
 
 func _sign(t: Transform3D, caption: String, size: float) -> void:
 	var node := Label3D.new()
@@ -285,11 +435,12 @@ func _gate(m: int, title: String) -> void:
 func _aid(m: float, lane: float) -> void:
 	_place(TENT, _frame(m, signf(lane) * 7.6, -0.06), "Tent%d" % m)
 	var bottle := m < F.T2
-	var t := _frame(m, lane, 1.14)
-	_prop(t, Vector3(0.85, 1.23, 0.8 if bottle else 0.28), TEAL, "Post" if bottle else "Box")
-	_prop(t.translated_local(Vector3.UP * 0.71), Vector3(0.42 if bottle else 0.92, 0.22, 0.34), GOLD)
-	for size in [Vector3(0.54, 0.15, 0.1), Vector3(0.15, 0.54, 0.1)]:
-		_prop(t.translated_local(Vector3.BACK * (0.41 if bottle else 0.16)), size, WHITE)
+	# Keep in-lane pickup marker compact and low (<0.95m) so follow-camera sightline stays unobstructed at 1813m.
+	var t := _frame(m, lane, 0.48)
+	_prop(t, Vector3(0.46, 0.64, 0.44 if bottle else 0.22), TEAL, "Post" if bottle else "Box")
+	_prop(t.translated_local(Vector3.UP * 0.38), Vector3(0.26 if bottle else 0.52, 0.14, 0.24), GOLD)
+	for size in [Vector3(0.32, 0.10, 0.08), Vector3(0.10, 0.32, 0.08)]:
+		_prop(t.translated_local(Vector3.BACK * (0.24 if bottle else 0.13)), size, WHITE)
 	var pad := CylinderMesh.new()
 	pad.top_radius = 0.75
 	pad.bottom_radius = 0.75

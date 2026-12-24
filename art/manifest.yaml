@@ -34,3 +34,69 @@ assets:
     blender_forward: "-Y"
     gltf_forward: "+Z"
     course_yaw_degrees: 180
+  - id: aid_station
+    script: art/blender/build_coast_props.py
+    seed: 0
+    export: art/exports/aid_station.glb
+    game_copy: game/assets/models/aid_station.glb
+    preview: art/previews/aid_station.png
+    triangles: 1380
+    materials: [AtlanticInk, Porcelain, BrushedDrive, SignalOrange, RegattaCanvas, AzureCanvas, SeaGlass]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+  - id: coastal_bridge_arch
+    script: art/blender/build_coast_props.py
+    seed: 0
+    export: art/exports/coastal_bridge_arch.glb
+    game_copy: game/assets/models/coastal_bridge_arch.glb
+    preview: art/previews/coastal_bridge_arch.png
+    triangles: 1548
+    materials: [AtlanticInk, Porcelain, BrushedDrive, RaceRed, OxideSteel]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+  - id: finish_arch
+    script: art/blender/build_coast_props.py
+    seed: 0
+    export: art/exports/finish_arch.glb
+    game_copy: game/assets/models/finish_arch.glb
+    preview: art/previews/finish_arch.png
+    triangles: 512
+    materials: [AtlanticInk, Porcelain, Sunburst, RaceRed, OxideSteel]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+  - id: palm_tree
+    script: art/blender/build_coast_props.py
+    seed: 0
+    export: art/exports/palm_tree.glb
+    game_copy: game/assets/models/palm_tree.glb
+    preview: art/previews/palm_tree.png
+    triangles: 984
+    materials: [PalmBark, Coconut, PalmLeaf, PalmTip, PalmShadow]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+  - id: swim_buoy
+    script: art/blender/build_coast_props.py
+    seed: 0
+    export: art/exports/swim_buoy.glb
+    game_copy: game/assets/models/swim_buoy.glb
+    preview: art/previews/swim_buoy.png
+    triangles: 288
+    materials: [AtlanticInk, Porcelain, SignalOrange, Sunburst]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+  - id: transition_rack
+    script: art/blender/build_coast_props.py
+    seed: 0
+    export: art/exports/transition_rack.glb
+    game_copy: game/assets/models/transition_rack.glb
+    preview: art/previews/transition_rack.png
+    triangles: 408
+    materials: [AtlanticInk, Porcelain, BrushedDrive, SignalOrange]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"

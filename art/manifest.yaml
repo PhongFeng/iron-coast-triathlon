@@ -1,1 +1,15 @@
-assets: []
+assets:
+  - id: athlete_rig
+    script: art/blender/build_athlete.py
+    seed: 17
+    export: art/exports/athlete_rig.glb
+    game_copy: game/assets/models/athlete_rig.glb
+    preview: art/previews/athlete_rig.png
+    triangles: 6868
+    materials: [TriSuit_Primary, TriSuit_Accent, Skin, SwimCap, AeroHelmet, Shoes, Carbon, Polarized, Umber]
+    bones: 20
+    gear: [SwimCapMesh, AeroHelmetMesh]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+    course_yaw_degrees: 180

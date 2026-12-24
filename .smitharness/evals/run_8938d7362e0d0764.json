@@ -1,0 +1,471 @@
+{
+  "overall_score": 100.0,
+  "passed": true,
+  "dimensions": {
+    "godot_3d": {
+      "score": 25.0,
+      "max": 25,
+      "detail": {
+        "passed": true,
+        "import_ok": true,
+        "tests_ok": true,
+        "test_details": {
+          "cases": [
+            {
+              "name": "autoloads_ready",
+              "passed": true
+            },
+            {
+              "name": "main_scene_load",
+              "passed": true
+            },
+            {
+              "name": "webgl_compatibility_renderer",
+              "passed": true
+            },
+            {
+              "name": "T1_lock_132",
+              "passed": true
+            },
+            {
+              "name": "T1_grades_Perfect",
+              "passed": true
+            },
+            {
+              "name": "T1_launch_132",
+              "passed": true
+            },
+            {
+              "name": "T1_lock_330",
+              "passed": true
+            },
+            {
+              "name": "T1_grades_Miss",
+              "passed": true
+            },
+            {
+              "name": "T1_launch_330",
+              "passed": true
+            },
+            {
+              "name": "T1_perfect_saves_198_ticks",
+              "passed": true
+            },
+            {
+              "name": "T2_lock_132",
+              "passed": true
+            },
+            {
+              "name": "T2_grades_Perfect",
+              "passed": true
+            },
+            {
+              "name": "T2_launch_132",
+              "passed": true
+            },
+            {
+              "name": "T2_lock_330",
+              "passed": true
+            },
+            {
+              "name": "T2_grades_Miss",
+              "passed": true
+            },
+            {
+              "name": "T2_launch_330",
+              "passed": true
+            },
+            {
+              "name": "T2_perfect_saves_198_ticks",
+              "passed": true
+            },
+            {
+              "name": "window_-13",
+              "passed": true
+            },
+            {
+              "name": "window_-12",
+              "passed": true
+            },
+            {
+              "name": "window_-6",
+              "passed": true
+            },
+            {
+              "name": "window_-5",
+              "passed": true
+            },
+            {
+              "name": "window_5",
+              "passed": true
+            },
+            {
+              "name": "window_6",
+              "passed": true
+            },
+            {
+              "name": "window_12",
+              "passed": true
+            },
+            {
+              "name": "window_13",
+              "passed": true
+            },
+            {
+              "name": "first_edge_consumes_beat",
+              "passed": true
+            },
+            {
+              "name": "rhythm_and_spam_Swim",
+              "passed": true
+            },
+            {
+              "name": "rhythm_and_spam_Bike",
+              "passed": true
+            },
+            {
+              "name": "rhythm_and_spam_Run",
+              "passed": true
+            },
+            {
+              "name": "current",
+              "passed": true
+            },
+            {
+              "name": "slope",
+              "passed": true
+            },
+            {
+              "name": "countdown_excluded",
+              "passed": true
+            },
+            {
+              "name": "pause_freezes",
+              "passed": true
+            },
+            {
+              "name": "tie_by_id",
+              "passed": true
+            },
+            {
+              "name": "zones",
+              "passed": true
+            },
+            {
+              "name": "draft_saves_45_percent",
+              "passed": true
+            },
+            {
+              "name": "draft_[1.5, 1.0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[9.5, -1.0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[1.49, 0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[9.51, 0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[5, 1.01]",
+              "passed": true
+            },
+            {
+              "name": "charge",
+              "passed": true
+            },
+            {
+              "name": "alignment_loss",
+              "passed": true
+            },
+            {
+              "name": "slingshot",
+              "passed": true
+            },
+            {
+              "name": "slingshot_speed",
+              "passed": true
+            },
+            {
+              "name": "cooldown",
+              "passed": true
+            },
+            {
+              "name": "aid_550_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_550_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "aid_1080_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_1080_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "aid_1580_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_1580_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "aid_1810_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_1810_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "kick_requires_30_stamina",
+              "passed": true
+            },
+            {
+              "name": "early_kick",
+              "passed": true
+            },
+            {
+              "name": "kick_1800",
+              "passed": true
+            },
+            {
+              "name": "exhaustion",
+              "passed": true
+            },
+            {
+              "name": "six_second_bonk",
+              "passed": true
+            },
+            {
+              "name": "recovered",
+              "passed": true
+            },
+            {
+              "name": "spent_kick_stays_spent",
+              "passed": true
+            },
+            {
+              "name": "single_use_gel",
+              "passed": true
+            },
+            {
+              "name": "deterministic_six_finishers",
+              "passed": true
+            },
+            {
+              "name": "five_rivals",
+              "passed": true
+            },
+            {
+              "name": "profile_Strong Swimmer",
+              "passed": true
+            },
+            {
+              "name": "profile_Aero Cyclist",
+              "passed": true
+            },
+            {
+              "name": "profile_Marathon Closer",
+              "passed": true
+            },
+            {
+              "name": "profile_Balanced Pro",
+              "passed": true
+            },
+            {
+              "name": "profile_Tactical Pacer",
+              "passed": true
+            },
+            {
+              "name": "ranking_by_finish_time",
+              "passed": true
+            },
+            {
+              "name": "baseline_splits",
+              "passed": true
+            },
+            {
+              "name": "clean_splits",
+              "passed": true
+            },
+            {
+              "name": "optimized_splits",
+              "passed": true
+            },
+            {
+              "name": "stage_order_and_clock",
+              "passed": true
+            },
+            {
+              "name": "medal_cutoffs",
+              "passed": true
+            },
+            {
+              "name": "autoload_pause",
+              "passed": true
+            },
+            {
+              "name": "first_pb",
+              "passed": true
+            },
+            {
+              "name": "ineligible_and_equal",
+              "passed": true
+            },
+            {
+              "name": "faster_only",
+              "passed": true
+            },
+            {
+              "name": "pb_round_trip",
+              "passed": true
+            },
+            {
+              "name": "invalid_trace",
+              "passed": true
+            },
+            {
+              "name": "invalid_pb",
+              "passed": true
+            },
+            {
+              "name": "course_frames_and_bounds",
+              "passed": true
+            },
+            {
+              "name": "course_arc_length",
+              "passed": true
+            },
+            {
+              "name": "course_transitions",
+              "passed": true
+            },
+            {
+              "name": "course_bridge",
+              "passed": true
+            },
+            {
+              "name": "course_currents_and_aid_markers",
+              "passed": true
+            },
+            {
+              "name": "course_scenery_budget",
+              "passed": true
+            },
+            {
+              "name": "start_from_menu",
+              "passed": true
+            },
+            {
+              "name": "countdown_pause_resume",
+              "passed": true
+            },
+            {
+              "name": "input_course_chase",
+              "passed": true
+            },
+            {
+              "name": "unassisted_stage_order",
+              "passed": true
+            },
+            {
+              "name": "normal_finish",
+              "passed": true
+            },
+            {
+              "name": "space_shift_draft",
+              "passed": true
+            },
+            {
+              "name": "explicit_preview_no_pb",
+              "passed": true
+            },
+            {
+              "name": "eligible_restart",
+              "passed": true
+            }
+          ],
+          "passed": true,
+          "total": 96
+        },
+        "errors": []
+      }
+    },
+    "web_export": {
+      "score": 20.0,
+      "max": 20,
+      "detail": {
+        "passed": true,
+        "zip_path": "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/web-build.zip",
+        "web_dir": "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/web",
+        "bundle_mb": 9.32,
+        "file_count": 9,
+        "errors": []
+      }
+    },
+    "webgl_qa": {
+      "score": 25.0,
+      "max": 25,
+      "detail": {
+        "passed": true,
+        "load_time_ms": 4076,
+        "canvas_found": true,
+        "canvas_non_blank": true,
+        "pixel_stddev": 92.89,
+        "frame_diffs": {
+          "title->swim": 47.57,
+          "swim->pause": 58.67,
+          "pause->resumed": 60.04,
+          "title->preview_swim": 49.15,
+          "preview_swim->t1": 71.31,
+          "t1->bike": 61.95,
+          "bike->t2": 68.1,
+          "t2->run": 59.19,
+          "run->finish": 103.62,
+          "finish->retry": 104.71
+        },
+        "script_used": "qa_script.json",
+        "console_errors": [],
+        "page_errors": [],
+        "screenshots": [
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_title.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_swim.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_pause.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_resumed.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_preview_swim.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_t1.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_bike.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_t2.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_run.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_finish.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_8938d7362e0d0764-rqriy956/screenshots/web_retry.png"
+        ]
+      }
+    },
+    "blender_pbr": {
+      "score": 15.0,
+      "max": 15,
+      "count": 0,
+      "passed_count": 0,
+      "items": []
+    },
+    "audio_dsp": {
+      "score": 15.0,
+      "max": 15,
+      "count": 0,
+      "passed_count": 0,
+      "items": []
+    }
+  }
+}

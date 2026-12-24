@@ -8,7 +8,7 @@ func _ready() -> void:
 	if "--audio-only" in OS.get_cmdline_user_args():
 		results = preload("res://tests/test_audio_manager.gd").new().run()
 	else:
-		results = _run_all()
+		results = await _run_all()
 
 	var passed := results.all(func(result): return result.passed)
 	# Cross a complete frame for deferred calls and queued node deletion.
@@ -66,6 +66,7 @@ func _run_all() -> Array:
 		checks.append_array(_race_flow(main))
 		checks.append_array(preload("res://tests/test_ghost_racer.gd").new().run(main))
 		checks.append_array(preload("res://tests/test_race_vfx.gd").new().run(main))
+		checks.append_array(await preload("res://tests/test_race_ui.gd").new().run(main))
 		main.free()
 	results.append_array(checks)
 	return results
@@ -168,6 +169,13 @@ func _race_flow(main: Node) -> Array:
 		_key(main, KEY_F7, true, true)
 		stages = stages and GameState.race.player.stage == stage and not GameState.race.eligible
 		stages = stages and GameState.race.player.splits_ticks.size() == stage
+		if stage == RaceConfig.Stage.RUN:
+			_tap(main, KEY_F7)
+			_tap(main, KEY_F)
+			main._physics_process(1.0/60)
+			main._present(1.0/60)
+			checks.append({"name":"preview_kick", "passed":GameState.race.player.kick_active
+				and main.ui.kick.visible and not GameState.race.eligible})
 		if stage == RaceConfig.Stage.BIKE:
 			var cyclist := GameState.race.player
 			_key(main, KEY_SPACE)
@@ -187,7 +195,7 @@ func _race_flow(main: Node) -> Array:
 	checks.append({"name":"space_shift_draft", "passed":charged and leaning})
 	checks.append({"name":"explicit_preview_no_pb", "passed":stages and saved != "" and FileAccess.get_sha256(GameState.save_path) == saved})
 	checks.append({"name":"audio_preview_events", "passed":cues.count("qte_miss") == 6
-		and cues.count("bike_draft_whoosh") == 1 and cues.count("bike_boost") == 1
+		and cues.count("bike_draft_whoosh") == 1 and cues.count("bike_boost") == 2
 		and cues.count("finish_fanfare") == 1})
 	var finished := GameState.race
 	main.ui.replay.pressed.emit()

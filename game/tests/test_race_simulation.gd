@@ -290,15 +290,21 @@ func _finishes() -> void:
 	check("medal_cutoffs", C.medal(11400) == "Gold" and C.medal(11401) == "Silver"
 		and C.medal(12300) == "Silver" and C.medal(12301) == "Bronze"
 		and C.medal(13200) == "Bronze" and C.medal(13201) == "Finisher")
+	# Cross the line on the boundary tick to catch clock/award ordering errors.
+	for ticks in [11400, 11401, 12300, 12301, 13200, 13201]:
+		var finish := _fixture(S.RUN, 1999.99)
+		finish.elapsed_ticks = ticks - 1
+		finish.player.speed_mps = 9.5
+		sim.step(finish)
+		check("finish_tick_%d" % ticks, finish.phase == "RESULTS"
+			and finish.player.finish_ticks == ticks and finish.medal == C.medal(ticks))
 	var store := preload("res://scripts/game_state.gd").new()
 	store.save_path = "user://race_test_%d.json" % store.get_instance_id()
 	# A structurally valid trace must still be isolated by version and course.
 	var legacy := {"version": 1, "course_id": "iron_coast_v1", "master_volume": 0.6,
 		"bgm_volume": 0.3, "sfx_volume": 0.4, "ghost_enabled": false, "best_score": 42,
 		"pb_ticks": p.finish_ticks, "pb_splits_ticks": p.splits_ticks, "pb_trace": neutral.trace}
-	var file := FileAccess.open(store.save_path, FileAccess.WRITE)
-	file.store_string(JSON.stringify(legacy, "", true, true))
-	file.close()
+	_write_save(store.save_path, legacy)
 	var original := store._read(store.save_path)
 	store.load_save()
 	check("legacy_preferences", store.master_volume == 0.6 and store.bgm_volume == 0.3
@@ -327,6 +333,17 @@ func _finishes() -> void:
 	var saved := store._read(store.save_path)
 	check("v2_preserves_v1", saved.get("course_id") == "iron_coast_v2" and saved.get("version") == 2
 		and saved.get("legacy_v1") == original and store.best_score == 42 and not store.ghost_enabled)
+	for identity in [[2, "iron_coast_v1"], [1, "iron_coast_v2"]]:
+		var mismatched := saved.duplicate(true)
+		mismatched.version = identity[0]
+		mismatched.course_id = identity[1]
+		_write_save(store.save_path, mismatched)
+		store.load_save()
+		store.start_race()
+		check("reject_v%d_%s" % identity, store.pb_ticks == null and store.pb_splits_ticks.is_empty()
+			and store.pb_trace.is_empty() and not store.ghost)
+	_write_save(store.save_path, saved)
+	store.load_save()
 	store.pb_trace = [[0, -1, 0, 0]]
 	store.save_data()
 	store.load_save()
@@ -337,3 +354,8 @@ func _finishes() -> void:
 	check("invalid_pb", store.pb_ticks == null and store.master_volume == 0.42)
 	DirAccess.remove_absolute(store.save_path)
 	store.free()
+
+func _write_save(path: String, payload: Dictionary) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(payload, "", true, true))
+	file.close()

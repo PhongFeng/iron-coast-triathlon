@@ -119,6 +119,18 @@ func run(main: Node) -> Array:
 	camera.follow(main.course, p, DT, true)
 	main._on_restart_pressed()
 	check("retry_lens", camera.fov == 58 and not active(camera.streaks))
+	for i in 3:
+		GameState.start_race(42, false, main.course.sample)
+		for stage in 2:
+			main.Preview.advance(main.course)
+		for tick in 180:
+			GameState.step_race({"draft":true})
+		main._present(DT)
+		check("live_lock_%d" % i, GameState.race.player.charge_ticks == RaceConfig.CHARGE
+			and active(fx.ribbons) and main.ui.arc.visible)
+		main._on_restart_pressed()
+		check("wind_cleanup_%d" % i, not active(fx.get_children()) and fx.get_child_count() == count
+			and not active(camera.streaks) and not active(main.course.currents))
 	var off := replay(main, false)
 	var on := replay(main, true)
 	var same := on.elapsed_ticks == off.elapsed_ticks and on.medal == off.medal and on.trace == off.trace

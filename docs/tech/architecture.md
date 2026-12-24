@@ -75,11 +75,11 @@ Run `res://scenes/main.tscn`. Start and Retry call `GameState.start_race` with t
 - Use A/D or Left/Right to steer. W/Up pushes, S/Down eases and Shift sprints. Tap Space for swim strokes and running steps. T1 prompts A, Space, D and T2 prompts D, Space, A.
 - On Bike, fresh W/S taps also count as cadence beats. Hold Space or E behind a rider with a highlighted wake. At full charge, release or tap Shift to launch. Space still counts as a rhythm tap when pressed.
 - On Run, tap Shift or F with at least 30 stamina from the configured kick marker (currently 1800 m). The HUD uses RaceConfig for the marker and the simulation for eligibility. Aid prompts use the course's sampled lane at each configured station.
-- F7 on the title or results screen starts a preview in Swim. F7 during countdown or play runs neutral simulation ticks to the next stage. Each fresh press skips one stage. Preview races still progress normally between presses. Pause ignores F7. The race is marked ineligible before any skipped ticks and stays ineligible through results.
+- F7 on the title or results screen starts a preview in Swim. F7 during countdown or play runs neutral simulation ticks to the next stage. On Run, F7 first stops at the 1,800 m kick unlock if still ahead. Press F to kick, then F7 to finish. Preview races still progress normally between presses. Pause ignores F7. The race is marked ineligible before any skipped ticks and stays ineligible through results.
 
 `race_presenter.gd` builds the six primitive kits and bikes inside instances of `racer.tscn`. The views sample the same course as the simulation. Racers sharing a lane within two metres can separate visually by up to 0.62 m. This never changes timing, rank, draft alignment or pickup tests. The camera blends offsets in the moving course frame, snapping only for initial placement, restart and explicit preview jumps.
 
-The headless flow test sends key events through the controller, completes an eligible race, exercises the preview sequence and compares the saved file before and after preview. The Web QA script clicks Start, steers, pauses, resumes, visits the later stages with F7 and retries with Enter.
+The headless flow test sends key events through the controller, completes an eligible race, exercises the preview sequence and compares the saved file before and after preview. The Web QA script clicks Start, steers, pauses, resumes, returns to Title, visits the later stages with seven F7 presses and retries with Enter. Compare moving water before pause, hold E for the Bike draft and release to launch, and capture Run stride, kick, the confetti burst and the podium. The headless HUD suite checks the displayed ranks against the simulation and counts scene descendants after three restarts and deferred deletion.
 
 ## Race UI integration
 
@@ -103,7 +103,7 @@ Capture combined output until Godot exits. The verifier's JSON report can omit e
 
 ```sh
 godot --headless --verbose --path game res://tests/test_runner.tscn >headless.log 2>&1
-python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 228
+python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 277
 ```
 
 ### Personal-best playback

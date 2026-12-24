@@ -11,19 +11,25 @@ func _finished(data: Dictionary) -> void:
 	result = data
 
 func _race(main: Node, push := false) -> RaceSimulation.RaceState:
+	main.vfx_enabled = GameState.ghost_enabled
 	main._on_start_pressed()
 	var race := GameState.race
 	var visible_stages := {}
+	var saw_splash := false
 	for i in 20000:
 		GameState.step_race({"steer": 1 if race.elapsed_ticks < 35 else 0, "push": push, "draft": true})
 		if race.phase == "RESULTS":
 			break
 		if race.elapsed_ticks % 60 == 1 or race.player.stage_ticks == 1:
 			main._present(0.0)
+			if race.player.stage == S.SWIM:
+				var fx = main.get_node("Racers/Racer/VFX")
+				saw_splash = saw_splash or fx.contacts.any(func(part): return part.visible)
 			var view = main.ghost_view
 			if view and view.visible:
 				visible_stages[view.stage] = String(view.player.current_animation)
 	if not push and result.previous_pb != null:
+		check("splash_%s" % str(GameState.ghost_enabled), saw_splash == GameState.ghost_enabled)
 		check("clips" if GameState.ghost_enabled else "disabled", visible_stages == (
 			{0:"SwimStroke", 1:"TransitionAction", 2:"BikePedal", 3:"TransitionAction", 4:"RunSprint"}
 			if GameState.ghost_enabled else {}))
@@ -55,6 +61,13 @@ func _samples(main: Node) -> void:
 	var midpoint := ghost.sample(3)
 	check("interpolation", first[0] == 6 and midpoint.progress_m == first[1]/2.0 \
 		and midpoint.lateral_offset == first[2]/2.0 and ghost.reference_ticks(0, midpoint.progress_m) == 3)
+	# Last interval can be shorter than the six-tick sample cadence.
+	for stage in [S.SWIM, S.BIKE, S.RUN]:
+		var tick: int = entries[stage+1] - 1
+		var approaching := ghost.sample(tick)
+		check("approach_%d" % stage, approaching.stage == stage
+			and approaching.progress_m < RaceConfig.START[stage+1]
+			and is_equal_approx(ghost.reference_ticks(stage, approaching.progress_m), tick))
 	for stage in [S.T1, S.T2]:
 		var held := true
 		for tick in range(entries[stage], entries[stage+1]):
@@ -106,6 +119,13 @@ func run(main: Node) -> Array:
 	check("roundtrip", not GameState.session_only and not GameState.ghost_enabled \
 		and GameState.pb_ticks == baseline.elapsed_ticks and GameState.pb_splits_ticks == baseline.player.splits_ticks \
 		and GameState.pb_trace.size() == baseline.trace.size())
+	var rows_match := GameState.pb_trace.size() == baseline.trace.size()
+	for i in mini(GameState.pb_trace.size(), baseline.trace.size()):
+		var row: Array = GameState.pb_trace[i]
+		var source: Array = baseline.trace[i]
+		rows_match = rows_match and row[0] == source[0] and row[3] == source[3] \
+			and absf(row[1]-source[1]) < 1e-9 and absf(row[2]-source[2]) < 1e-9
+	check("eligible_trace_values", baseline.eligible and baseline.phase == "RESULTS" and rows_match)
 	var saved := FileAccess.get_sha256(GameState.save_path)
 	var off := _race(main)
 	GameState.ghost_enabled = true
@@ -115,6 +135,16 @@ func run(main: Node) -> Array:
 	main._present(0.0)
 	if GameState.ghost and main.ghost_view:
 		_samples(main)
+		var p := GameState.race.player
+		p.progress_m = GameState.ghost.sample(61).progress_m
+		main._present(0)
+		check("delta_ahead", main.ui.delta_pb.text.ends_with("-1.00 s"))
+		p.progress_m = 0
+		main.Preview.advance(main.course)
+		main._present(0)
+		check("preview_detaches", not GameState.ghost and not main.ghost_view
+			and main.ui.delta_pb.text.ends_with("—"))
+		main._on_start_pressed()
 		GameState.pb_trace[1][1] = 100
 		check("snapshot", GameState.ghost.sample(6).progress_m < 1)
 		GameState.load_save()
@@ -123,12 +153,19 @@ func run(main: Node) -> Array:
 	else:
 		check("mounted", false)
 	var on := _race(main)
+	check("both_presentations", off.phase == "RESULTS" and on.phase == "RESULTS"
+		and on.player.splits_ticks.size() == 5 and on.player.splits_ticks == off.player.splits_ticks
+		and on.player.finish_ticks == off.player.finish_ticks and on.player.stamina == off.player.stamina
+		and on.trace == off.trace)
 	var same := on.medal == off.medal and on.elapsed_ticks == off.elapsed_ticks and on.racers.size() == 6
 	for racer in on.racers:
 		same = same and racer.snapshot() == off.racers[racer.id].snapshot()
 	check("outcome_independent", same and not main.ghost_view and not GameState.ghost)
 	check("abandon_and_tie", not result.new_pb and saved == FileAccess.get_sha256(GameState.save_path))
 	var fast := _race(main, true)
+	check("pb_podium", main.ui.improvement.visible and main.ui.improvement.text.contains("New personal best!")
+		and main.ui.improvement.text.contains(main.ui._time(baseline.elapsed_ticks))
+		and main.ui.saved.text.contains(main.ui._time(fast.elapsed_ticks)))
 	check("previous_splits", result.new_pb and result.previous_pb_splits == baseline.player.splits_ticks \
 		and result.previous_pb == baseline.elapsed_ticks and not GameState.record_finish(baseline))
 	GameState.load_save()

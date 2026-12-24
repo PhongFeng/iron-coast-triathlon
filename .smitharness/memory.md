@@ -1,21 +1,25 @@
 # Iron Coast Triathlon — Project Memory
 
-## Verified baseline
-- Godot 4 `gl_compatibility`, single-threaded WebGL 2.0, deterministic 60 Hz simulation. Keep presentation independent of simulation authority.
-- M1 scored 100/100 (96 tests, producer 4/5). M2 scored 100/100 (105 tests, 5/5). Preserve M2 racer animation and silhouette references.
-- M3 `bld_cf581405fb7157c0` earned producer 4/5. All 170 tests passed, 8/8 PBR GLBs, 15/15 WAVs, 13.04 MB Web bundle and zero Chrome console errors. Headless shutdown leaked eight resources, costing 12.5 points.
-- Preserve sunlit coastal morning art, distinct Swim/T1/Bike/T2/Run mechanics, five-stage ribbon, PB persistence and medal podium. Verify keyboard/mouse and HUD contrast at 1280×720 and 1920×1080.
+## Accepted release baseline
+- M4 `bld_128db4a29a1f12da` scored 100/100, producer 5/5. 277/277 headless tests, zero exit resource leaks, 8/8 PBR GLBs, 15/15 procedural WAVs, 13.08 MB WebGL bundle, 19 verified live Chrome transitions and zero console errors.
+- Godot 4 `gl_compatibility`, single-threaded WebGL 2.0, deterministic 60 Hz simulation. Keep presentation independent of authoritative race state.
+- M1→M4 producer ratings were 4/5, 5/5, 4/5, 5/5. M1 and M2 both scored 100 despite visible presentation differences. M3 passed 170 tests but lost 12.5 points to eight resources retained at exit. Preserve independent functional, teardown and playtest gates.
 
-## Accepted presentation contracts
-- Blender 5.3 `athlete_rig.glb` has 6,868 tris, 20 bones, SwimCap/AeroHelmet toggles and `SwimStroke`, `BikePedal`, `RunSprint`, `TransitionAction`, `Celebrate`. Preserve natural reciprocal bent-arm sprint, relaxed shoulders and six distinct suits. Celebrate only at Finish.
+## Gameplay and persistence
+- Preserve Swim→T1→Bike→T2→Run→Finish, distinct discipline mechanics, stamina choices, competitive rivals and readable transitions.
+- Accepted arcade Gold cutoff is 2:58 (10,680 ticks), replacing 5:20. Keep movement, acceleration, stamina, rivals and medals synchronized across `race_config.gd`, simulation, `docs/product/pace_check.py`, GDD and tests.
+- Require optimized ≤ Gold < clean ≤ Silver < baseline ≤ Bronze. Test each cutoff and cutoff+1. Five splits must sum exactly to finish ticks.
+- Preserve `iron_coast_v2` PB Ghost and isolate legacy v1 records. Version incompatible balance changes. Ghost and VFX must never affect collisions, drafting, stamina, standings, splits or medals.
+
+## Accepted presentation
+- Preserve sunlit coastal morning, animated ocean, buoys, numbered racks, red arch bridge, curved palms, AID canopy and checkered FINISH gantry.
+- `athlete_rig.glb` has 6,868 tris, 20 bones, SwimCap/AeroHelmet toggles and SwimStroke, BikePedal, RunSprint, TransitionAction, Celebrate clips. Preserve six distinct suits, reciprocal bent-arm sprint and relaxed shoulders. Celebrate only at Finish.
 - `road_bike.glb` has 4,972 tris. Preserve wheel, crankset and handlebar pivots and pedal/foot alignment.
-- Keep M3 buoys, numbered transition racks, red arch bridge, curved palms, AID canopy, checkered FINISH gantry and animated WebGL ocean. Review route visibility and racer contrast from the chase camera.
-- `art/blender/*.py` → `art/exports/*.glb` → `game/assets/models/*.glb`. Require UVs, metallic-roughness PBR, applicable rigs/animations and `art/manifest.yaml`.
-- Preserve three adaptive looping BGM tracks and 12 DSP SFX. Check T1/T2 handoffs, restart and Finish. `audio/scripts/*.py` → `audio/exports/*.wav` → `game/assets/audio/*.wav`. Update `audio/manifest.yaml`. Require 44.1 kHz 16-bit, peak < −1 dBFS and RMS −26 to −12 dBFS.
+- Preserve splash, current chevrons, golden slipstream ribbons, FOV stretch, dust, finish confetti, five-stage ribbon and six-racer podium HUD.
+- Blender 5.3 scripts in `art/blender/` → `art/exports/` → `game/assets/models/`. Require UVs, metallic-roughness PBR, applicable rigs/clips and `art/manifest.yaml`.
+- Preserve three adaptive BGM loops and 12 DSP SFX. `audio/scripts/` → `audio/exports/` → `game/assets/audio/`. Maintain `audio/manifest.yaml`, 44.1 kHz 16-bit WAV, peak < −1 dBFS and RMS −26 to −12 dBFS.
 
-## M4 priorities
-- Resolve `ERROR: 8 resources still in use at exit`. Identify owners with verbose headless diagnostics and isolated suites. Inspect test fixtures, materials and AudioManager stream references. Release owned objects, drain deferred deletion before quit and require clean process logs alongside passing assertions.
-- Gold baseline 5:20 (19,200 ticks), optimized 4:51.433. Target 2:50–3:30 (10,200–12,600 ticks). Tune traversal, acceleration, stamina and rivals together. Preserve discipline proportions and playable transitions.
-- Synchronize `race_config.gd`, simulation, `docs/product/pace_check.py`, GDD and tests. Require optimized ≤ Gold < clean ≤ Silver < baseline ≤ Bronze, inclusive boundaries and five splits summing to total. Separate incompatible PBs from `iron_coast_v1`.
-- Add PB Ghost with versioned, deterministic playback independent of race outcomes. Add splash, golden drafting wind ribbons, dust, finish confetti and final HUD polish. Validate effects and ghost through restart, stage changes and Finish.
-- Retain automated regressions, exported-browser checks and matched gameplay-camera review across all stages, especially T2→Run→Finish. Never push or switch branches. Smitharness Merge Queue handles integration.
+## Regression gates
+- Capture complete headless logs through shutdown. Require passing assertions, zero exit status and no resource or ObjectDB leak diagnostics.
+- Exercise exported Chrome gameplay, ghost, effects, audio handoffs, restart and Finish. Retain matched chase-camera review at 1280×720 and 1920×1080 for pose, route visibility, HUD contrast and keyboard/mouse focus.
+- Treat M4 metrics as regression references. Investigate bundle growth and coverage losses. Never push or switch branches. Smitharness Merge Queue handles integration.

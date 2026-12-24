@@ -9,7 +9,13 @@ assets:
     materials: [TriSuit_Primary, TriSuit_Accent, Skin, SwimCap, AeroHelmet, Shoes, Carbon, Polarized, Umber]
     bones: 20
     gear: [SwimCapMesh, AeroHelmetMesh]
-    clips: []
+    clips: [SwimStroke, BikePedal, RunSprint, TransitionAction, Celebrate]
+    animation_fps: 30
+    root_motion: false
+    clip_ticks_60hz: {SwimStroke: 60, BikePedal: 40, RunSprint: 30, TransitionAction: 108, Celebrate: 90}
+    loop_clips: [SwimStroke, BikePedal, RunSprint, TransitionAction]
+    bike_phase_zero: left_pedal_top
+    combined_triangles_with_road_bike: 11840
     blender_forward: "-Y"
     gltf_forward: "+Z"
     course_yaw_degrees: 180

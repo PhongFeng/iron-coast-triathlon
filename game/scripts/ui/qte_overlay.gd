@@ -7,6 +7,38 @@ const KEYS := {"left":"A", "right":"D", "beat":"Space"}
 const MINT := Color("#65e1c7")
 const AMBER := Color("#ffb454")
 var player: RacerState
+var calls := {}
+
+func reset() -> void:
+	player = null
+	calls.clear()
+
+func judged(stage: int, index: int, grade: String, points: int) -> void:
+	if not ACTIONS.has(stage):
+		return
+	var p := GameState.race.player
+	if index == 0:
+		calls.clear()
+	var caption := grade.to_upper()
+	if points > 0:
+		var saved := C.transition_ticks(p.qte_points-points) - C.transition_ticks(p.qte_points)
+		var seconds := ("%.2f" % (float(saved)/C.HZ)).trim_suffix("0")
+		caption += ("!" if grade == "Perfect" else "") + " -" + seconds + "s"
+	calls[index] = {"caption": caption, "tick": p.stage_ticks, "stage": stage}
+
+func _callout(index: int, x: float, grade: String) -> void:
+	var ink := MINT if grade == "Perfect" else AMBER if grade == "Good" else Color("#ff9393")
+	var call: Dictionary = calls.get(index, {})
+	if call.is_empty() or call.stage != player.stage:
+		_caption(x, 133, grade, 22, ink)
+		return
+	# Age each tile independently on the race clock, including across pause.
+	var age := clampf((player.stage_ticks-call.tick)/15.0, 0, 1)
+	var pop := 1.0 + 0.18*sin(PI*age)
+	draw_set_transform(Vector2(x,125), 0, Vector2.ONE*pop)
+	_caption(0, 8, call.caption, 22, ink)
+	draw_set_transform(Vector2.ZERO)
+
 
 func _init() -> void:
 	custom_minimum_size = Vector2(860, 146)
@@ -42,4 +74,7 @@ func _draw() -> void:
 		draw_line(Vector2(x,77), Vector2(x,100), Color.WHITE, 2)
 		if active:
 			draw_circle(Vector2(x+3*clampi(offset,-36,36),88), 8, Color.WHITE, true,-1,true)
-		_caption(x, 133, grade, 22, AMBER if grade == "Miss" else MINT)
+		if active:
+			_caption(x, 133, grade, 22, MINT)
+		elif not grade.is_empty():
+			_callout(i, x, grade)

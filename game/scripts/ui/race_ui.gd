@@ -13,7 +13,8 @@ const MUTED := Color("#bacfe2")
 const AMBER := Color("#ffb454")
 const DARK := Color("#0b1322")
 const MEDALS := {"Gold":Color("#ffcf65"), "Silver":Color("#d9e9ff"), "Bronze":Color("#ffab7f"), "Finisher":MINT}
-const TARGETS := RaceConfig.MEDAL_TICKS
+const GOLD := Color("#ffcf65")
+const ZONES := [Color("#87caff"), MINT, Color("#d6ec78"), AMBER, Color("#ff8588")]
 const ADVICE := ["", "Recover", "Build", "Hold pace", "Watch reserves", "Redline"]
 
 @onready var safe := $Safe
@@ -44,7 +45,12 @@ var beat: Label
 var tactic: Label
 var terrain: Label
 var qte := Transition.new()
-var podium := Control.new()
+var podium: VBoxContainer
+var zones: Array[Label] = []
+var arc := Control.new()
+var arc_fraction := 0.0
+var kick: Label
+@onready var edges: ColorRect = $Edges
 var finish_rank: Label
 var total: Label
 var badge: Label
@@ -77,6 +83,7 @@ func _ready() -> void:
 	_build_pause()
 	_build_results()
 	GameState.race_finished.connect(_finish)
+	GameState.beat_judged.connect(qte.judged)
 	GameState.pickup_taken.connect(_pickup)
 	GameState.state_changed.connect(show_phase)
 	show_phase(GameState.state)
@@ -169,15 +176,19 @@ func _build_title() -> void:
 	var route := _box(info)
 	_label(route, "COURSE", 18, MINT)
 	_label(route, "Swim   300 m     /     Bike   1,100 m     /     Run   600 m")
-	var medals := _box(route, true)
-	for i in 3:
-		var medal: String = MEDALS.keys()[i]
-		_medal(medals, "%s   %s" % [medal, _time(TARGETS[i]).left(4)], MEDALS[medal], 20)
+	_targets(route)
 	info.add_child(VSeparator.new())
 	var keys := _box(info)
 	_label(keys, "CONTROLS     /     AUTO-PACE ON", 18, MINT)
 	_label(keys, "A D   Steer      W S   Push / Ease      Shift   Sprint      Esc   Pause")
 	_label(keys, "Space   Rhythm      W S   Cadence      E   Draft      F   Kick")
+
+func _targets(parent: Node) -> void:
+	var medals := _box(parent, true)
+	medals.alignment = BoxContainer.ALIGNMENT_CENTER
+	for ticks in C.MEDAL_TICKS:
+		var medal := C.medal(ticks)
+		_medal(medals, "%s  ≤ %s" % [medal, _time(ticks).trim_suffix(".000")], MEDALS[medal], 19)
 
 func _build_pause() -> void:
 	var box := _card(pause)
@@ -231,7 +242,8 @@ func _build_hud() -> void:
 	lower.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	lower.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var vitals := _card(lower)
-	vitals.custom_minimum_size.x = 295
+	vitals.custom_minimum_size.x = 310
+	vitals.add_theme_constant_override("separation", 4)
 	speed = _label(vitals, "", 23)
 	stamina = _label(vitals)
 	gauge = ProgressBar.new()
@@ -241,10 +253,21 @@ func _build_hud() -> void:
 	fill.bg_color = MINT
 	gauge.add_theme_stylebox_override("fill", fill)
 	vitals.add_child(gauge)
-	heart = _label(vitals)
+	heart = _label(vitals, "", 18)
+	var bar := _box(vitals, true)
+	bar.add_theme_constant_override("separation", 5)
+	for i in ZONES.size():
+		var zone := _label(bar, "Z%d" % (i+1), 16, DARK, true)
+		zone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		zone.add_theme_font_override("font", bold)
+		var style := StyleBoxFlat.new()
+		style.set_corner_radius_all(4)
+		style.bg_color = ZONES[i]
+		zone.add_theme_stylebox_override("normal", style)
+		zones.append(zone)
 	lower.add_spacer(false)
 	var hints := _card(lower)
-	hints.custom_minimum_size.x = 530
+	hints.custom_minimum_size.x = 420
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	var rhythm := _box(hints, true)
 	rhythm.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -252,10 +275,21 @@ func _build_hud() -> void:
 	rhythm.add_child(rhythm_ring)
 	rhythm_ring.draw.connect(_draw_ring)
 	beat = _label(rhythm, "", 24, MINT, true)
-	tactic = _label(hints, "", 21, INK, true)
+	var action := _box(hints, true)
+	action.alignment = BoxContainer.ALIGNMENT_CENTER
+	arc.custom_minimum_size = Vector2(38,38)
+	action.add_child(arc)
+	arc.draw.connect(_draw_charge)
+	tactic = _label(action, "", 19, INK, true)
+	kick = _label(action, "  FINAL KICK!  ", 24, DARK, true)
+	var banner := StyleBoxFlat.new()
+	banner.bg_color = GOLD
+	banner.set_corner_radius_all(6)
+	kick.add_theme_stylebox_override("normal", banner)
 	terrain = _label(hints, "", 18, MUTED, true)
 	var pause_button := _button(top, "Pause", GameState.set_state.bind("PAUSED"))
 	pause_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pause_button.name = "PauseButton"
 	pause_button.focus_mode = Control.FOCUS_NONE
 	var transitions := _card(hud, Control.PRESET_CENTER_BOTTOM)
 	transitions.add_child(qte)
@@ -263,69 +297,91 @@ func _build_hud() -> void:
 
 func _build_results() -> void:
 	var box := _card(results)
-	box.custom_minimum_size.x = 790
-	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size.x = 880
+	box.add_theme_constant_override("separation", 10)
 	finish_rank = _label(box, "", 30, MINT, true)
-	podium.custom_minimum_size.y = 130
-	podium.draw.connect(_draw_podium)
-	box.add_child(podium)
+	_targets(box)
+	box.add_child(HSeparator.new())
 	var columns := _box(box, true)
+	podium = _box(columns)
+	podium.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	podium.alignment = BoxContainer.ALIGNMENT_CENTER
+	_label(podium, "STANDINGS AT YOUR FINISH", 17, MUTED)
+	columns.add_child(VSeparator.new())
 	var result := _box(columns)
 	result.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	result.alignment = BoxContainer.ALIGNMENT_CENTER
-	total = _label(result, "", 56, INK, true)
-	badge = _medal(result, "", MINT, 28)
-	gap = _label(result, "", 19, MUTED, true)
-	columns.add_child(VSeparator.new())
-	var splits := _box(columns)
-	splits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for name in ["Swim", "T1    /    Swim to bike", "Bike", "T2    /    Bike to run", "Run"]:
-		var row := _box(splits, true)
-		var heading := _label(row, name)
+	var headline := _box(result, true)
+	headline.alignment = BoxContainer.ALIGNMENT_CENTER
+	badge = _medal(headline, "", MINT, 26)
+	total = _label(headline, "", 38, INK)
+	gap = _label(result, "", 18, MUTED, true)
+	result.add_child(HSeparator.new())
+	for i in 5:
+		var row := _box(result, true)
+		var transition := i in [S.T1, S.T2]
+		var caption: String = ["Swim", "T1    /    Swim to bike", "Bike", "T2    /    Bike to run", "Run"][i]
+		var heading := _label(row, caption, 18 if transition else 21, MUTED if transition else INK)
 		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		times.append(_label(row, "", 21, MINT))
+		times.append(_label(row, "", 20, MUTED if transition else MINT))
 	box.add_child(HSeparator.new())
 	saved = _label(box, "", 22, INK, true)
-	improvement = _label(box, "", 19, MUTED, true)
+	improvement = _label(box, "", 19, MINT, true)
 	var buttons := _box(box, true)
 	replay = _button(buttons, "Play Again", start_requested.emit, true)
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(buttons, "Title", GameState.set_state.bind("MENU"))
 
-func _draw_podium() -> void:
-	var race := GameState.race
-	if not race:
-		return
-	var width := podium.size.x / 3
-	for racer in race.racers:
-		if racer.rank > 3:
-			continue
-		var x: float = [0,1,0,2][racer.rank] * width
-		var y := 36 + 20*(racer.rank-1)
-		var color := MINT if racer.id == 0 else MUTED
-		var name := "You" if racer.id == 0 else racer.profile
-		podium.draw_string(bold, Vector2(x,y-10), name, HORIZONTAL_ALIGNMENT_CENTER, width, 20, color)
-		podium.draw_rect(Rect2(x+3,y,width-6,130-y), Color("#213a52"))
-		podium.draw_rect(Rect2(x+3,y,width-6,4), color)
-		podium.draw_string(italic, Vector2(x, y+41), _ordinal(racer.rank), HORIZONTAL_ALIGNMENT_CENTER, width, 30, color)
+func _standings() -> void:
+	# Keep the simulation roster in ID order. Its ranks already include tie breaks.
+	for child in podium.get_children().slice(1):
+		child.free()
+	var field := GameState.race.racers.duplicate()
+	field.sort_custom(func(a, b): return a.rank < b.rank)
+	for racer: RacerState in field:
+		var player := racer.id == 0
+		var panel := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = MINT if player else Color("#1c3349")
+		style.set_corner_radius_all(6)
+		style.content_margin_left = 12
+		style.content_margin_right = 12
+		panel.add_theme_stylebox_override("panel", style)
+		panel.custom_minimum_size.y = 38
+		podium.add_child(panel)
+		var row := _box(panel, true)
+		var ink := DARK if player else INK
+		_label(row, _ordinal(racer.rank), 19, ink).custom_minimum_size.x = 42
+		var athlete := _label(row, "YOU" if player else racer.profile, 19, ink)
+		athlete.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var status := "%d m left" % ceili(C.START[S.FINISH] - racer.progress_m)
+		if racer.finish_ticks != null:
+			status = _time(racer.finish_ticks)
+		_label(row, status, 19, ink if racer.finish_ticks != null else MUTED)
 
 func _finish(result: Dictionary) -> void:
-	podium.queue_redraw()
+	_standings()
 	finish_rank.text = "%s   /   %s of 6" % ["FINISH" if GameState.race.eligible else "PREVIEW", _ordinal(result.place)]
 	total.text = _time(result.ticks)
-	badge.text = result.medal.to_upper()
-	badge.add_theme_color_override("font_color", MEDALS[result.medal])
+	var medal := C.medal(result.ticks)
+	badge.text = medal.to_upper()
+	badge.add_theme_color_override("font_color", MEDALS[medal])
 	badge.get_parent().get_child(0).queue_redraw()
 	gap.text = "Fastest medal earned"
-	for i in 3:
-		if result.ticks > TARGETS[i]:
-			gap.text = "%s to %s" % [_time(result.ticks-TARGETS[i]), MEDALS.keys()[i]]
+	for limit in C.MEDAL_TICKS:
+		if result.ticks > limit:
+			gap.text = "%s to %s" % [_time(result.ticks-limit), C.medal(limit)]
 	for i in 5:
 		times[i].text = _time(result.splits[i])
 	saved.text = _best()
+	improvement.visible = GameState.race.eligible and (result.new_pb or result.previous_pb != null)
 	improvement.text = "New personal best!" if result.new_pb else ""
 	if result.previous_pb != null:
-		improvement.text += "   Previous PB   %s     %+.3f s" % [_time(result.previous_pb), (result.ticks-result.previous_pb)/60.0]
+		var difference: float = (result.ticks-int(result.previous_pb))/float(C.HZ)
+		improvement.text += "   Previous PB   %s     %+.3f s" % [_time(result.previous_pb), difference]
+		improvement.add_theme_color_override("font_color", AMBER if difference > 0 else MINT)
+	else:
+		improvement.add_theme_color_override("font_color", MINT)
 
 func _best() -> String:
 	var pb := "No finish yet" if GameState.pb_ticks == null else "Personal best    " + _time(GameState.pb_ticks)
@@ -342,6 +398,7 @@ func show_phase(state: String) -> void:
 	if volume_dirty:
 		GameState.save_data()
 		volume_dirty = false
+	edges.visible = false
 	title.visible = state == "MENU"
 	pause.visible = state == "PAUSED"
 	hud.visible = state in ["COUNTDOWN", "PLAYING"]
@@ -353,8 +410,12 @@ func show_phase(state: String) -> void:
 		resume.grab_focus()
 	elif results.visible:
 		replay.grab_focus()
-	elif state == "COUNTDOWN" and GameState.race.countdown_ticks == 180:
+	elif state == "COUNTDOWN" and GameState.race.elapsed_ticks == 0:
 		pickup_until = 0
+		qte.reset()
+		kick.hide()
+		arc.hide()
+		arc_fraction = 0.0
 
 func _pickup(id: int, _index: int) -> void:
 	if id == 0:
@@ -374,9 +435,10 @@ func present(race: RaceSimulation.RaceState, target: int) -> void:
 	ribbon.race = race
 	ribbon.queue_redraw()
 	countdown_panel.visible = race.elapsed_ticks < 45
-	countdown.text = str(ceili(race.countdown_ticks/60.0)) if race.countdown_ticks else "GO"
+	countdown.text = str(ceili(race.countdown_ticks/float(C.HZ))) if race.countdown_ticks else "GO"
 	lower.visible = p.stage not in [S.T1, S.T2]
 	transition_panel.visible = not lower.visible
+	_feedback(p, race.elapsed_ticks)
 	if not lower.visible:
 		qte.player = p
 		qte.queue_redraw()
@@ -397,12 +459,36 @@ func present(race: RaceSimulation.RaceState, target: int) -> void:
 	beat.add_theme_color_override("font_color", AMBER if p.bonked else MINT)
 
 func _pb_delta(p: RacerState, ticks: int) -> String:
-	if not GameState.ghost or not GameState.race.eligible:
+	if not GameState.ghost or not GameState.race or not GameState.race.eligible:
 		return "PB    —"
 	var reference := GameState.ghost.reference_ticks(p.stage, p.progress_m)
-	if reference < 0:
+	if not is_finite(reference) or reference < 0:
 		return "PB    —"
-	return "PB    %+.2f s" % ((ticks-reference)/60.0)
+	return "PB    %+.2f s" % ((ticks-reference)/float(C.HZ))
+
+func _feedback(p: RacerState, ticks: int) -> void:
+	var pulse := 0.5 - 0.5*cos(TAU*ticks/C.HZ)
+	kick.visible = p.stage == S.RUN and p.kick_active and not p.bonked
+	tactic.visible = not kick.visible
+	edges.visible = p.bonked or kick.visible
+	edges.color = Color("#ff253580") if p.bonked else Color(GOLD, 0.18 + 0.2*pulse)
+	arc.visible = p.stage == S.BIKE and not p.bonked and (p.draft_target_id > 0 or p.boost_ticks > 0)
+	tactic.add_theme_color_override("font_color", GOLD if arc.visible else INK)
+	if arc.visible:
+		arc_fraction = float(p.boost_ticks)/C.BOOST if p.boost_ticks else float(p.charge_ticks)/C.CHARGE
+		arc.queue_redraw()
+	for i in zones.size():
+		var active := i+1 == p.zone
+		zones[i].modulate.a = 1.0 if active else 0.84
+		zones[i].pivot_offset = zones[i].size/2
+		zones[i].scale = Vector2.ONE * (1.0 + 0.07*pulse if active and p.zone >= 4 else 1.0)
+	heart.add_theme_color_override("font_color", ZONES[p.zone-1])
+
+func _draw_charge() -> void:
+	var center := arc.size/2
+	arc.draw_circle(center, 15, Color("#485360"), false, 4, true)
+	arc.draw_arc(center, 15, -PI/2, TAU*arc_fraction-PI/2, 48, GOLD, 4, true)
+	arc.draw_colored_polygon(PackedVector2Array([center+Vector2(-3,-6), center+Vector2(6,0), center+Vector2(-3,6)]), GOLD)
 
 func _draw_ring() -> void:
 	var center := rhythm_ring.size/2
@@ -420,7 +506,7 @@ func _rhythm(p: RacerState) -> String:
 	in_window = absi(left) <= C.WINDOW
 	rhythm_ring.visible = not p.bonked
 	rhythm_ring.queue_redraw()
-	var cue := "NOW" if in_window else "%.2f s" % (left/60.0)
+	var cue := "NOW" if in_window else "%.2f s" % (left/float(C.HZ))
 	var grade := "Slow down" if p.spam_ticks else p.rhythm_grade
 	return "%s     %s     %s" % ["W / S   Cadence" if p.stage == S.BIKE else "Space   Rhythm", cue, grade]
 
@@ -428,19 +514,19 @@ func _tactics(p: RacerState, target: int) -> String:
 	if p.stage == S.SWIM:
 		return "A / D   Steer     W / S   Effort     Shift   Sprint"
 	if p.stage == S.RUN:
-		if p.kick_active:
-			return "Final kick!"
 		if p.kick_used:
 			return "Kick spent"
 		return "Shift / F   Kick   •   Requires 30 stamina" if p.progress_m >= C.KICK_M else "Kick at %d m" % C.KICK_M
 	if p.boost_ticks:
-		return "Slingshot   %.1f s" % (p.boost_ticks/60.0)
+		return "Slingshot   %.1f s" % (p.boost_ticks/float(C.HZ))
 	if p.cooldown_ticks:
-		return "Cooldown   %.1f s" % (p.cooldown_ticks/60.0)
+		return "Cooldown   %.1f s" % (p.cooldown_ticks/float(C.HZ))
 	if p.charge_ticks == C.CHARGE:
 		return "Release or tap Shift to launch"
+	if p.draft_target_id > 0:
+		return "Drafting   %d%%" % floori(100.0*p.charge_ticks/C.CHARGE)
 	if target >= 0:
-		return "Hold Space / E   •   Draft %.1f / 2 s" % (p.charge_ticks/60.0)
+		return "Hold Space / E to draft"
 	return "Follow a wheel   •   Hold Space / E to draft"
 
 func _conditions(p: RacerState, ticks: int) -> String:

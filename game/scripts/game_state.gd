@@ -7,6 +7,7 @@ signal stage_changed(id: int, stage: int, elapsed_ticks: int)
 signal split_recorded(id: int, stage: int, ticks: int)
 signal beat_judged(stage: int, index: int, grade: String, points: int)
 signal pickup_taken(id: int, index: int)
+signal race_stepped
 signal race_finished(result: Dictionary)
 signal save_failed(reason: String)
 
@@ -75,6 +76,7 @@ func step_race(frame: Dictionary = {}) -> void:
 			"previous_pb": previous, "new_pb": improved, "session_only": session_only})
 	elif state != race.phase:
 		set_state(race.phase)
+	race_stepped.emit()
 
 func record_finish(attempt: RaceSimulation.RaceState) -> bool:
 	if not attempt.eligible or attempt.phase != "RESULTS" or attempt.course_id != RaceConfig.COURSE_ID:

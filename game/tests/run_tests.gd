@@ -45,6 +45,8 @@ func _ready() -> void:
 		results.append(result)
 		passed = passed and result.passed
 
+	# Let the mixer release the voices stopped by the accelerated replays.
+	await get_tree().create_timer(0.3).timeout
 	var summary := {"passed": passed, "total": results.size(), "cases": results}
 	print("SMITHARNESS_TESTS_JSON: " + JSON.stringify(summary))
 	get_tree().quit(0 if passed else 1)
@@ -71,6 +73,10 @@ func _race_flow(main: Node) -> Array:
 	print("Race triangles (all stages): ", total)
 	checks.append({"name":"race_scene_budget", "passed":total > 0 and total <= 150000})
 	checks.append_array(_racer_models(main))
+	var cues: Array[String] = []
+	var record := func(cue: String): cues.append(cue)
+	AudioManager.cue_played.connect(record)
+	checks.append_array(_audio_setup())
 	main.menu.get_node("StartButton").pressed.emit()
 	checks.append({"name":"start_from_menu", "passed":GameState.state == "COUNTDOWN"
 		and GameState.race.eligible and GameState.race.player.stage == RaceConfig.Stage.SWIM
@@ -82,6 +88,8 @@ func _race_flow(main: Node) -> Array:
 	for i in 180:
 		main._physics_process(1.0/60)
 	checks.append({"name":"countdown_pause_resume", "passed":paused and GameState.state == "PLAYING"})
+	checks.append({"name":"audio_countdown_resume", "passed":cues == [
+		"countdown_beep", "countdown_beep", "countdown_beep", "race_horn"]})
 	var p := GameState.race.player
 	var order := [p.stage]
 	var rhythm := false
@@ -105,6 +113,10 @@ func _race_flow(main: Node) -> Array:
 		main._physics_process(1.0/60)
 		if p.stage != order.back():
 			order.append(p.stage)
+			if p.stage in [1, 3]:
+				checks.append({"name":"duck_%d" % p.stage, "passed":AudioManager._bed.volume_db == -6})
+			elif p.stage in [2, 4]:
+				checks.append({"name":"fade_%d" % p.stage, "passed":_check_handoff(p.stage)})
 		if tick % 30 == 0 or p.stage_ticks == 0:
 			main._present(1.0/60)
 			var position: Vector3 = main.course.sample(p.progress_m, p.lateral_offset).position
@@ -120,6 +132,13 @@ func _race_flow(main: Node) -> Array:
 		and p.progress_m == 2000 and p.splits_ticks.size() == 5})
 	checks.append({"name":"normal_finish", "passed":GameState.state == "RESULTS" and GameState.race.eligible
 		and GameState.pb_ticks == p.finish_ticks and p.splits_ticks[1] == 132 and p.splits_ticks[3] == 132})
+	checks.append({"name":"audio_player_events", "passed":cues.count("swim_perfect") == 1
+		and cues.count("swim_stroke") == floori((p.splits_ticks[0]-1)/60.0)
+		and cues.count("run_step") == floori((p.splits_ticks[4]-1)/30.0)
+		and cues.count("qte_hit") == 6 and cues.count("aid_pickup") == 2
+		and cues.count("bike_boost") == 1 and cues.count("finish_fanfare") == 1
+		and not AudioManager._bed.playing and not AudioManager._outgoing.playing})
+	cues.clear()
 	var saved := FileAccess.get_sha256(GameState.save_path)
 	var stages := true
 	var charged := false
@@ -147,6 +166,9 @@ func _race_flow(main: Node) -> Array:
 			_key(main, KEY_D, false)
 	checks.append({"name":"space_shift_draft", "passed":charged and leaning})
 	checks.append({"name":"explicit_preview_no_pb", "passed":stages and saved != "" and FileAccess.get_sha256(GameState.save_path) == saved})
+	checks.append({"name":"audio_preview_events", "passed":cues.count("qte_miss") == 6
+		and cues.count("bike_draft_whoosh") == 1 and cues.count("bike_boost") == 1
+		and cues.count("finish_fanfare") == 1})
 	var finished := GameState.race
 	main.ui.replay.pressed.emit()
 	var fresh := GameState.race
@@ -154,7 +176,22 @@ func _race_flow(main: Node) -> Array:
 		and GameState.state == "COUNTDOWN" and fresh.countdown_ticks == 180 and fresh.elapsed_ticks == 0
 		and fresh.player.snapshot() == RacerState.new().snapshot() and fresh.trace.is_empty()
 		and GameState.pb_ticks == p.finish_ticks})
+	cues.clear()
+	fresh.eligible = false
+	fresh.player.stamina = 0.01
+	for i in 190:
+		GameState.step_race({"sprint":true})
+	checks.append({"name":"audio_bonk_once", "passed":cues.count("bonk_warning") == 1})
+	GameState.set_state("PAUSED")
+	cues.clear()
+	GameState.start_race(42, false)
+	checks.append({"name":"audio_restart_paused", "passed":cues == ["countdown_beep"]
+		and AudioManager._bed.playing and not AudioManager._bed.stream_paused
+		and AudioManager._voices.filter(func(v): return v.playing).size() == 1})
 	GameState.set_state("MENU")
+	checks.append({"name":"audio_menu_silent", "passed":AudioManager.get_children().all(
+		func(v): return not v.playing and v.stream == null)})
+	AudioManager.cue_played.disconnect(record)
 	DirAccess.remove_absolute(GameState.save_path)
 	GameState.save_path = original
 	GameState.load_save()
@@ -212,3 +249,41 @@ func _racer_models(main: Node) -> Array:
 					sprint = sprint and wrist.y < shoulder.y
 			checks.append({"name":"sprint_wrists_below_shoulders", "passed":sprint})
 	return checks
+
+func _audio_setup() -> Array:
+	var a := AudioManager
+	var ends := {0:588000, 2:641455, 4:572108}
+	var loops := true
+	for stage in ends:
+		var wav: AudioStreamWAV = a.MUSIC[stage]
+		loops = loops and wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_begin == 0 \
+			and wav.loop_end == ends[stage] and wav.mix_rate == 44100
+	var bgm := AudioServer.get_bus_index("BGM")
+	var sfx := AudioServer.get_bus_index("SFX")
+	var volume := GameState.master_volume
+	a.apply_master_volume(0)
+	var muted := AudioServer.is_bus_mute(0) and GameState.master_volume == 0
+	a.apply_master_volume(0.5)
+	var restored := not AudioServer.is_bus_mute(0) and is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.5))
+	a.apply_master_volume(volume)
+	return [
+		{"name":"audio_loops", "passed":loops},
+		{"name":"audio_gain", "passed":muted and restored},
+		{"name":"audio_routing", "passed":a._voices.size() == 6 and a.get_child_count() == 8
+			and a._voices.all(func(v): return v.bus == &"SFX") and a._bed.bus == &"BGM"
+			and a._outgoing.bus == &"BGM" and a._effects.size() == 12 and not a._effects.values().has(null)
+			and AudioServer.get_bus_volume_db(bgm) == -9 and AudioServer.get_bus_volume_db(sfx) == -6
+			and AudioServer.get_bus_send(bgm) == &"Master" and AudioServer.get_bus_send(sfx) == &"Master"
+			and AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter},
+	]
+
+func _check_handoff(stage: int) -> bool:
+	var a := AudioManager
+	a._process(0.125)
+	var overlap: bool = a._outgoing.playing and a._bed.playing and a._bed.stream == a.MUSIC[stage]
+	GameState.set_state("PAUSED")
+	a._process(1.0)
+	var frozen := a._bed.stream_paused and a._outgoing.stream_paused and is_equal_approx(a._bed.volume_linear, 0.5)
+	GameState.set_state("PLAYING")
+	a._process(0.125)
+	return overlap and frozen and not a._outgoing.playing and a._bed.volume_db == 0

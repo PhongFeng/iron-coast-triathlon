@@ -1,21 +1,171 @@
 extends Node
 
-var _sfx_player: AudioStreamPlayer
+signal cue_played(cue: String)
+
+const S := RaceConfig.Stage
+const FADE_SECONDS := 0.25
+const DUCK_DB := -6.0
+const MUSIC := {
+	S.SWIM: preload("res://assets/audio/bgm_swim.wav"),
+	S.BIKE: preload("res://assets/audio/bgm_bike.wav"),
+	S.RUN: preload("res://assets/audio/bgm_run.wav"),
+}
+const CUES := [
+	"countdown_beep", "race_horn", "swim_stroke", "swim_perfect", "qte_hit",
+	"qte_miss", "bike_draft_whoosh", "bike_boost", "run_step", "aid_pickup",
+	"bonk_warning", "finish_fanfare",
+]
+
+var _effects: Dictionary[String, AudioStream] = {}
+var _voices: Array[AudioStreamPlayer] = []
+var _bed: AudioStreamPlayer
+var _outgoing: AudioStreamPlayer
+var _fade := FADE_SECONDS
+var _attempt: RaceSimulation.RaceState
+var _paused := false
+var _drafting := false
+var _boosting := false
+var _bonked := false
 
 func _ready() -> void:
-	_sfx_player = AudioStreamPlayer.new()
-	add_child(_sfx_player)
+	_bed = _player("BGM")
+	_outgoing = _player("BGM")
+	for i in 6:
+		_voices.append(_player("SFX"))
+	for cue in CUES:
+		_effects[cue] = load("res://assets/audio/sfx_%s.wav" % cue)
 	apply_master_volume(GameState.master_volume)
+	_gain("BGM", GameState.bgm_volume, -9.0)
+	_gain("SFX", GameState.sfx_volume, -6.0)
+	GameState.state_changed.connect(_state_changed)
+	GameState.stage_changed.connect(_stage_changed)
+	GameState.beat_judged.connect(_beat_judged)
+	GameState.pickup_taken.connect(_pickup_taken)
+	GameState.race_stepped.connect(_after_step)
+	GameState.race_finished.connect(_finished)
+
+func _player(bus: StringName) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.bus = bus
+	# Use Godot's mixer on Web as well, so bus effects apply.
+	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	add_child(player)
+	return player
+
+func _gain(bus: StringName, gain: float, trim: float) -> void:
+	var index := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_mute(index, gain == 0)
+	AudioServer.set_bus_volume_db(index, trim + (linear_to_db(gain) if gain > 0 else 0.0))
 
 func apply_master_volume(linear: float) -> void:
-	var clamped := clampf(linear, 0.0001, 1.0)
-	GameState.master_volume = clamped
-	var idx := AudioServer.get_bus_index("Master")
-	if idx >= 0:
-		AudioServer.set_bus_volume_db(idx, linear_to_db(clamped))
+	GameState.master_volume = clampf(linear, 0.0, 1.0)
+	_gain("Master", GameState.master_volume, 0.0)
 
-func play_sfx(stream: AudioStream) -> void:
-	if stream == null:
+func _play(cue: String) -> void:
+	# Keep oldest first. Prefer any idle voice before stealing a live one.
+	var voice := _voices.front() as AudioStreamPlayer
+	for candidate in _voices:
+		if not candidate.playing:
+			voice = candidate
+			break
+	_voices.erase(voice)
+	_voices.append(voice)
+	voice.stream = _effects[cue]
+	voice.play()
+	cue_played.emit(cue)
+
+func _reset() -> void:
+	_attempt = null
+	for player: AudioStreamPlayer in get_children():
+		player.stop()
+		player.stream_paused = false
+		player.stream = null
+	_paused = false
+	_fade = FADE_SECONDS
+	_drafting = false
+	_boosting = false
+	_bonked = false
+
+func _state_changed(state: String) -> void:
+	if state == "MENU":
+		_reset()
+	elif state == "PAUSED":
+		_paused = true
+		for player: AudioStreamPlayer in get_children():
+			player.stream_paused = true
+	elif _paused and GameState.race and GameState.race == _attempt:
+		_paused = false
+		for player: AudioStreamPlayer in get_children():
+			player.stream_paused = false
+	elif state == "COUNTDOWN":
+		_reset()
+		_attempt = GameState.race
+		_bed.stream = MUSIC[S.SWIM]
+		_bed.volume_db = 0
+		_bed.play()
+		_play("countdown_beep")
+	elif state == "PLAYING" and GameState.race:
+		_play("race_horn")
+
+func _stage_changed(id: int, stage: int, _ticks: int) -> void:
+	if id != 0:
 		return
-	_sfx_player.stream = stream
-	_sfx_player.play()
+	if stage in [S.T1, S.T2]:
+		_outgoing.stop()
+		_fade = FADE_SECONDS
+		_bed.volume_db = DUCK_DB
+	elif stage in [S.BIKE, S.RUN]:
+		var spare := _outgoing
+		_outgoing = _bed
+		_bed = spare
+		_bed.stream = MUSIC[stage]
+		_bed.volume_linear = 0
+		_bed.play()
+		_fade = 0
+
+func _process(delta: float) -> void:
+	if _paused or _fade >= FADE_SECONDS:
+		return
+	_fade = minf(_fade + delta, FADE_SECONDS)
+	var weight := _fade / FADE_SECONDS
+	_bed.volume_linear = weight
+	_outgoing.volume_linear = db_to_linear(DUCK_DB) * (1.0 - weight)
+	if _fade >= FADE_SECONDS:
+		_outgoing.stop()
+
+func _beat_judged(stage: int, _index: int, grade: String, points: int) -> void:
+	if stage in [S.T1, S.T2]:
+		_play("qte_hit" if points > 0 else "qte_miss")
+	elif stage == S.SWIM and grade == "Perfect":
+		_play("swim_perfect")
+
+func _pickup_taken(id: int, _index: int) -> void:
+	if id == 0:
+		_play("aid_pickup")
+
+func _after_step() -> void:
+	var race := GameState.race
+	if GameState.state == "COUNTDOWN":
+		if race.countdown_ticks % RaceConfig.HZ == 0:
+			_play("countdown_beep")
+		return
+	if GameState.state != "PLAYING":
+		return
+	var p := race.player
+	if p.stage in [S.SWIM, S.RUN] and p.stage_ticks > 0 and p.stage_ticks % RaceConfig.PERIOD[p.stage] == 0:
+		_play("swim_stroke" if p.stage == S.SWIM else "run_step")
+	var drafting := p.draft_target_id >= 0
+	var boosting := p.boost_ticks > 0 or p.kick_active
+	if drafting and not _drafting:
+		_play("bike_draft_whoosh")
+	if boosting and not _boosting:
+		_play("bike_boost")
+	if p.bonked and not _bonked:
+		_play("bonk_warning")
+	_drafting = drafting
+	_boosting = boosting
+	_bonked = p.bonked
+
+func _finished(_result: Dictionary) -> void:
+	_reset()
+	_play("finish_fanfare")

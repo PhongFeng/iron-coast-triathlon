@@ -8,7 +8,7 @@ func _ready() -> void:
 	var baseline := _stream_refs(streams)
 	var results: Array
 	if "--audio-only" in OS.get_cmdline_user_args():
-		results = preload("res://tests/test_audio_manager.gd").new().run()
+		results = await preload("res://tests/test_audio_manager.gd").new().run()
 	else:
 		results = await _run_all()
 
@@ -62,7 +62,7 @@ func _run_all() -> Array:
 
 	var checks := preload("res://tests/test_race_simulation.gd").new().run()
 	checks.append_array(preload("res://tests/test_course.gd").new().run())
-	checks.append_array(preload("res://tests/test_audio_manager.gd").new().run())
+	checks.append_array(await preload("res://tests/test_audio_manager.gd").new().run())
 	# Mount the checked instance so its UI owns and frees its controls.
 	if is_instance_valid(main) and main is Node3D:
 		checks.append_array(_race_flow(main))
@@ -110,7 +110,7 @@ func _race_flow(main: Node) -> Array:
 		main._physics_process(1.0/60)
 	checks.append({"name":"countdown_pause_resume", "passed":paused and GameState.state == "PLAYING"})
 	checks.append({"name":"audio_countdown_resume", "passed":cues == [
-		"countdown_beep", "countdown_beep", "countdown_beep", "race_horn"]})
+		"countdown_beep", "ui_click", "countdown_beep", "countdown_beep", "race_horn"]})
 	var p := GameState.race.player
 	var order := [p.stage]
 	var rhythm := false

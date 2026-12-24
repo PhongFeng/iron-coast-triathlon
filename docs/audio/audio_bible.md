@@ -21,13 +21,13 @@ All twelve TangoFlux 515M effects use mono 44.1 kHz signed 16-bit PCM WAV. Disab
 | sfx_footstep_run.wav | Shoe strike on each run period |
 | sfx_aid_drink.wav | Player aid pickup |
 | sfx_transition_bell.wav | Successful transition action |
-| sfx_ui_click.wav | Missed transition action, pitched up for a Perfect swim stroke |
+| sfx_ui_click.wav | Confirmed button press or missed transition action, pitched up for a Perfect swim stroke |
 | sfx_draft_whoosh.wav | Draft engagement, pitched up for a slingshot or final kick |
 | sfx_hit_bonk.wav | Once on entering exhaustion |
 | sfx_crowd_cheer.wav | Finish crowd, 6 dB below its normal gain |
 | sfx_finish_fanfare.wav | Finish melody over the crowd |
 
-AudioManager routes two music players to BGM (−9 dB) and six reusable voices to SFX (−6 dB) before user gain. Both feed the Master limiter through Godot's stream mixer. Swim starts with the first pip. T1 and T2 duck the current bed by 6 dB. Bike and Run crossfade over 250 ms. Pause retains playback positions and fade progress. Finish clears the race mix before the two result cues. Retry clears voices and event history.
+AudioManager routes two music players to BGM (−9 dB) and six reusable voices to SFX (−6 dB) before user gain. Both feed the Master limiter through Godot's stream mixer. Swim starts with the first pip. T1 and T2 duck the current bed by 6 dB. Bike and Run crossfade over 250 ms. Pause retains playback positions and fade progress. Finish clears the race mix before the two result cues. Retry and Title release the previous attempt and detach all streams before playing the button click. Each one-shot detaches on completion.
 
 ## Regenerate and review
 

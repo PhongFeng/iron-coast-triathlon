@@ -137,6 +137,8 @@ func _button(parent: Node, caption: String, action: Callable, primary := false) 
 		button.add_theme_color_override("font_focus_color", DARK)
 	parent.add_child(button)
 	button.pressed.connect(action)
+	# Start, restart and Title clear the old mix synchronously.
+	button.pressed.connect(AudioManager.play_ui_click)
 	return button
 
 func _medal(parent: Node, caption: String, ink: Color, px: int) -> Label:

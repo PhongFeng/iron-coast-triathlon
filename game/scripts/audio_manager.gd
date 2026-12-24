@@ -18,10 +18,10 @@ const CUES := {
 	"bike_freehub": "bike_freehub", "bike_draft_whoosh": "draft_whoosh",
 	"bike_boost": "draft_whoosh", "run_step": "footstep_run",
 	"aid_pickup": "aid_drink", "bonk_warning": "hit_bonk",
-	"crowd_cheer": "crowd_cheer", "finish_fanfare": "finish_fanfare",
+	"ui_click": "ui_click", "crowd_cheer": "crowd_cheer", "finish_fanfare": "finish_fanfare",
 }
 
-var _effects: Dictionary[String, AudioStream] = {}
+var _effects: Dictionary[String, AudioStreamWAV] = {}
 var _voices: Array[AudioStreamPlayer] = []
 var _bed: AudioStreamPlayer
 var _outgoing: AudioStreamPlayer
@@ -36,9 +36,12 @@ func _ready() -> void:
 	_bed = _player("BGM")
 	_outgoing = _player("BGM")
 	for i in 6:
-		_voices.append(_player("SFX"))
+		var voice := _player("SFX")
+		voice.finished.connect(_release.bind(voice))
+		_voices.append(voice)
 	for cue in CUES.values():
-		_effects[cue] = load("res://assets/audio/sfx_%s.wav" % cue)
+		if not _effects.has(cue):
+			_effects[cue] = load("res://assets/audio/sfx_%s.wav" % cue) as AudioStreamWAV
 	apply_master_volume(GameState.master_volume)
 	_gain("BGM", GameState.bgm_volume, -9.0)
 	_gain("SFX", GameState.sfx_volume, -6.0)
@@ -73,6 +76,14 @@ func apply_master_volume(linear: float) -> void:
 	GameState.master_volume = clampf(linear, 0.0, 1.0)
 	_gain("Master", GameState.master_volume, 0.0)
 
+func play_ui_click() -> void:
+	_play("ui_click")
+
+func _release(player: AudioStreamPlayer) -> void:
+	player.stop()
+	player.stream_paused = false
+	player.stream = null
+
 func _play(cue: String) -> void:
 	# Keep oldest first. Prefer any idle voice before stealing a live one.
 	var voice := _voices.front() as AudioStreamPlayer
@@ -82,6 +93,7 @@ func _play(cue: String) -> void:
 			break
 	_voices.erase(voice)
 	_voices.append(voice)
+	_release(voice)
 	voice.stream = _effects[CUES[cue]]
 	voice.pitch_scale = 1.2 if cue in ["bike_boost", "swim_perfect"] else 1.0
 	voice.volume_db = -6.0 if cue in ["bike_freehub", "crowd_cheer"] else 0.0
@@ -91,9 +103,7 @@ func _play(cue: String) -> void:
 func _reset() -> void:
 	_attempt = null
 	for player: AudioStreamPlayer in get_children():
-		player.stop()
-		player.stream_paused = false
-		player.stream = null
+		_release(player)
 	_paused = false
 	_fade = FADE_SECONDS
 	_drafting = false
@@ -122,13 +132,13 @@ func _state_changed(state: String) -> void:
 		_play("race_horn")
 
 func _stage_changed(id: int, stage: int, _ticks: int) -> void:
-	if id != 0:
+	if id != 0 or not _attempt or _paused:
 		return
 	if stage in [S.T1, S.T2]:
-		_outgoing.stop()
+		_release(_outgoing)
 		_fade = FADE_SECONDS
 		_bed.volume_db = DUCK_DB
-	elif stage in [S.BIKE, S.RUN]:
+	elif stage in [S.BIKE, S.RUN] and _bed.stream != MUSIC[stage]:
 		var spare := _outgoing
 		_outgoing = _bed
 		_bed = spare
@@ -136,6 +146,8 @@ func _stage_changed(id: int, stage: int, _ticks: int) -> void:
 		_bed.volume_linear = 0
 		_bed.play()
 		_fade = 0
+		if stage == S.BIKE:
+			_play("bike_freehub")
 
 func _process(delta: float) -> void:
 	if _paused or _fade >= FADE_SECONDS:
@@ -145,20 +157,24 @@ func _process(delta: float) -> void:
 	_bed.volume_linear = weight
 	_outgoing.volume_linear = db_to_linear(DUCK_DB) * (1.0 - weight)
 	if _fade >= FADE_SECONDS:
-		_outgoing.stop()
+		_release(_outgoing)
 
 func _beat_judged(stage: int, _index: int, grade: String, points: int) -> void:
+	if not _attempt or _paused:
+		return
 	if stage in [S.T1, S.T2]:
 		_play("qte_hit" if points > 0 else "qte_miss")
 	elif stage == S.SWIM and grade == "Perfect":
 		_play("swim_perfect")
 
 func _pickup_taken(id: int, _index: int) -> void:
-	if id == 0:
+	if id == 0 and _attempt and not _paused:
 		_play("aid_pickup")
 
 func _after_step() -> void:
-	var race := GameState.race
+	var race := _attempt
+	if not race or _paused:
+		return
 	if GameState.state == "COUNTDOWN":
 		if race.countdown_ticks % RaceConfig.HZ == 0:
 			_play("countdown_beep")
@@ -168,8 +184,6 @@ func _after_step() -> void:
 	var p := race.player
 	if p.stage in [S.SWIM, S.RUN] and p.stage_ticks > 0 and p.stage_ticks % RaceConfig.PERIOD[p.stage] == 0:
 		_play("swim_stroke" if p.stage == S.SWIM else "run_step")
-	if p.stage == S.BIKE and p.stage_ticks == 1:
-		_play("bike_freehub")
 	var drafting := p.draft_target_id >= 0
 	var boosting := p.boost_ticks > 0 or p.kick_active
 	if drafting and not _drafting:
@@ -183,6 +197,8 @@ func _after_step() -> void:
 	_bonked = p.bonked
 
 func _finished(_result: Dictionary) -> void:
+	if not _attempt:
+		return
 	_reset()
 	_play("crowd_cheer")
 	_play("finish_fanfare")

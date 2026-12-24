@@ -43,15 +43,43 @@ func run() -> Array:
 		var pad := course.get_node_or_null("Aid%d" % p.x) as MeshInstance3D
 		valid = valid and pad != null and pad.position.distance_to(s.position + s.up * 0.035) < 0.001
 	results.append({"name": "course_currents_and_aid_markers", "passed": valid})
-	var triangles := 0
-	for child in course.get_children():
-		if child is MultiMeshInstance3D:
-			triangles += child.multimesh.mesh.get_faces().size() / 3 * child.multimesh.instance_count
-		elif child is MeshInstance3D:
-			triangles += child.mesh.get_faces().size() / 3
-		elif child is Label3D:
-			triangles += child.text.length() * 2
+	valid = course.get_node("FinishArch").transform.is_equal_approx(course.sample(Features.FINISH).transform)
+	for gate in [Features.T1, Features.T2]:
+		for side in [-1, 1]:
+			var rack := course.get_node("%sRack%d" % [Features.GATES[gate], side]) as Node3D
+			var local: Vector3 = course.sample(gate).transform.affine_inverse() * rack.position
+			valid = valid and local.x * side > 5 and absf(local.z) < 0.001
+	for station in Features.AIDS:
+		var tent := course.get_node("Tent%d" % station.x) as Node3D
+		var offset: Vector3 = course.sample(station.x).transform.affine_inverse() * tent.position
+		valid = valid and offset.x * signf(station.y) > 6 and absf(offset.z) < 0.001
+	valid = valid and course.get_node("BridgeArch").position.distance_to(course.sample(800).position) < 0.1
+	for pair in [["Buoys0", "Buoys150"], ["PalmsLeft", "PalmsRight"]]:
+		var first: MultiMesh = course.get_node(pair[0]).multimesh
+		var second: MultiMesh = course.get_node(pair[1]).multimesh
+		valid = valid and first.mesh == second.mesh and first.instance_count > 1 and second.instance_count > 1
+	results.append({"name": "course_landmarks", "passed": valid})
+	for water in ["Atlantic", "Lagoon"]:
+		var surface := course.get_node(water) as MeshInstance3D
+		var mat := surface.material_override as ShaderMaterial
+		valid = mat != null and mat.shader == preload("res://shaders/coastal_water.gdshader")
+		valid = valid and mat.get_shader_parameter("lagoon") == (water == "Lagoon")
+		results.append({"name": "water_" + water, "passed": valid and triangles(surface) > 1000})
+	var triangles := triangles(course)
 	print("Course triangles (all sectors): ", triangles)
 	results.append({"name": "course_scenery_budget", "passed": triangles > 0 and triangles <= 66000})
 	preview.free()
 	return results
+
+# Count all sectors, gear and bikes even when hidden by stage or distance.
+static func triangles(node: Node) -> int:
+	var count := 0
+	if node is MultiMeshInstance3D:
+		count = node.multimesh.mesh.get_faces().size() / 3 * node.multimesh.instance_count
+	elif node is MeshInstance3D and node.mesh:
+		count = node.mesh.get_faces().size() / 3
+	elif node is Label3D:
+		count = node.text.length() * 2
+	for child in node.get_children():
+		count += triangles(child)
+	return count

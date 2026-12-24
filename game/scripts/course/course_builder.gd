@@ -1,6 +1,12 @@
 extends RefCounted
 
 const F = preload("res://scripts/course/course_features.gd")
+const BUOY = preload("res://assets/models/swim_buoy.glb")
+const PALM = preload("res://assets/models/palm_tree.glb")
+const RACK = preload("res://assets/models/transition_rack.glb")
+const BRIDGE = preload("res://assets/models/coastal_bridge_arch.glb")
+const FINISH = preload("res://assets/models/finish_arch.glb")
+const TENT = preload("res://assets/models/aid_station.glb")
 const WHITE := Color("#fff8e5")
 const NAVY := Color("#12304b")
 const RED := Color("#f44028")
@@ -49,10 +55,34 @@ func _prop(t: Transform3D, size: Vector3, color: Color, shape := "Box") -> void:
 		batches[key] = []
 	batches[key].append([t.scaled_local(size), color])
 
+func _place(scene: PackedScene, t: Transform3D, label: String) -> void:
+	var prop := scene.instantiate() as Node3D
+	prop.name = label
+	prop.transform = t
+	path.add_child(prop, true)
+
+# Both repeated assets are single meshes authored at the origin.
+func _batch_model(scene: PackedScene, transforms: Array[Transform3D], label: String) -> void:
+	var model := scene.instantiate()
+	var source := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = source.mesh
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i] * source.transform)
+	model.free()
+	var node := MultiMeshInstance3D.new()
+	node.name = label
+	node.multimesh = mm
+	path.add_child(node)
+
 func _flush() -> void:
 	var paint := _material(Color.WHITE).duplicate() as StandardMaterial3D
 	paint.vertex_color_use_as_albedo = true
-	var shapes := {"Box": BoxMesh.new()}
+	var marking := PlaneMesh.new()
+	marking.size = Vector2.ONE
+	var shapes := {"Box": BoxMesh.new(), "Paint": marking}
 	for kind in ["Post", "Cone", "Rock"]:
 		var mesh := CylinderMesh.new()
 		mesh.radial_segments = 7
@@ -115,17 +145,29 @@ func _beam(a: Vector3, b: Vector3, width: float, color: Color) -> void:
 	_prop(t, Vector3(width, width, a.distance_to(b) + 0.03), color)
 
 func _bay() -> void:
-	var sea := PlaneMesh.new()
-	sea.size = Vector2(4800, 4800)
-	_mesh("Atlantic", sea, TEAL).position = Vector3(0, -0.32, -960)
-	_strip("Lagoon", 0, 300, -65, 65, -0.035, Color("#09999e"))
-	_prop(_frame(0, 0, -0.07).translated_local(Vector3(0, 0, 12)), Vector3(130, 0.07, 24), Color("#09999e"))
+	# Concentrate vertices in the swim lanes and extend behind the starting grid.
+	var grid := PlaneMesh.new()
+	grid.size = Vector2(130, F.T1 + 24)
+	grid.subdivide_width = 11
+	grid.subdivide_depth = 161
+	var arrays := grid.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in points.size():
+		var m := (F.T1 - 24) * 0.5 - points[i].z
+		var x := points[i].x / 65.0
+		x = x * (9.0 + 56.0 * pow(x, 4.0))
+		points[i] = _frame(m, x, -0.035) * (Vector3.BACK * maxf(-m, 0))
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var lagoon := ArrayMesh.new()
+	lagoon.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	path.get_node("Lagoon").mesh = lagoon
+	for start in [0, 150]:
+		var buoys: Array[Transform3D] = []
+		for m in range(start, start + 150, 25):
+			for side in [-1, 1]:
+				buoys.append(_frame(m, side * 4.6, -0.09))
+		_batch_model(BUOY, buoys, "Buoys%d" % start)
 	for side in [-1, 1]:
-		for m in range(0, 300, 25):
-			var t := _frame(m, side * 4.6)
-			_prop(t.translated_local(Vector3.UP * 0.38), Vector3(1, 1.1, 1), Color("#ff690c"), "Rock")
-			_prop(t.translated_local(Vector3.UP * 0.52), Vector3(0.85, 0.18, 0.85), WHITE, "Post")
-			_prop(t.translated_local(Vector3.UP * 1.05), Vector3(0.28, 0.32, 0.28), NAVY, "Post")
 		for zone in F.CURRENTS:
 			var assist := F.Rules.current_at(zone.x) > 0
 			var x: float = side * 3.5
@@ -137,11 +179,6 @@ func _bay() -> void:
 						_frame(m + (-1 if assist else 1), x + arm * 0.48, 0.055).origin, 0.095, color)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 421
-	for i in 540:
-		var x := rng.randf_range(-48, 48)
-		if absf(x) > 5 or i % 3 == 0:
-			_prop(_frame(rng.randf_range(1, 298), x, -0.015),
-				Vector3(rng.randf_range(0.4, 3), 0.015, 0.12), Color("#91eeea"))
 	for m in range(70, 2250, 95):
 		for side in [-1, 1]:
 			var t := Transform3D(Basis.IDENTITY, Vector3(side * rng.randf_range(340, 470), -9, -m))
@@ -160,7 +197,7 @@ func _road() -> void:
 	_strip("Coast", 1000, 2030, -13, 52, -0.06, SAND)
 	_strip("Highway", 300, 1400, -5, 5, 0, Color("#465565"), 2)
 	for m in range(312, 1390, 10):
-		_prop(_frame(m, 0, 0.012), Vector3(0.13, 0.02, 3.4), WHITE)
+		_prop(_frame(m, 0, 0.022), Vector3(0.13, 1, 3.4), WHITE, "Paint")
 	for x in [-4.65, 4.65]:
 		_strip("Edge", 300, 1400, x - 0.09, x + 0.09, 0.018, WHITE, 2)
 		for m in range(320, 1380, 10):
@@ -180,23 +217,13 @@ func _bridge() -> void:
 			_beam(_frame(m, x, -0.4).origin, _frame(m+10, x, -0.4).origin, 0.9, RED)
 			if m % 50 == 0:
 				_prop(_frame(m, x, -5), Vector3(2, 10, 3), NAVY)
-		var previous: Vector3
-		for m in range(680, 921, 5):
-			var foot := _frame(m, x, 0).origin
-			var top := foot
-			top.y = 3.2 + 34 * (1 - pow((m - 800) / 120.0, 2))
-			if m > 680:
-				_beam(previous, top, 1.55, RED)
-			if m % 10 == 0:
-				_beam(foot, top, 0.22, RED)
-			if side == 1 and m % 30 == 0 and m > 680 and m < 920:
-				_beam(top, top - Vector3.RIGHT * 10.6, 0.85, RED)
-			previous = top
+		_prop(_frame(800, side * 5.65, -0.5), Vector3(2.8, 1, 6), NAVY)
+	_place(BRIDGE, _frame(800, 0, -0.08), "BridgeArch")
 
 func _promenade() -> void:
 	_strip("Paving", 1400, 2030, -6, 6, 0, Color("#dca578"), 2)
 	for m in range(1410, 2030, 5):
-		_prop(_frame(m, 0, 0.005), Vector3(12, 0.01, 0.18), SAND)
+		_prop(_frame(m, 0, 0.01), Vector3(12, 1, 0.18), SAND, "Paint")
 	for j in range(-4, 5):
 		var end := _frame(2027, j * 4)
 		_prop(end.translated_local(Vector3.UP * 0.6), Vector3(4, 1.2, 0.25), NAVY if j % 2 else RED)
@@ -204,16 +231,12 @@ func _promenade() -> void:
 	for side in [-1, 1]:
 		var x: float = 5.7 * side
 		_strip("Curb", 1400, 2030, x - 0.28, x + 0.28, 0.025, WHITE)
-		for m in range(1426, 2025, 20):
-			var tree := _frame(m, x * 1.26)
-			var h := 6.4 + sin(m)
-			_prop(tree.translated_local(Vector3.UP * h / 2), Vector3(0.51, h, 0.51), Color("#955738"), "Rock")
-			for i in 7:
-				var leaf := tree.translated_local(Vector3.UP * h).rotated_local(Vector3.UP, TAU * i / 7 + m)
-				leaf = leaf.rotated_local(Vector3.RIGHT, 0.48 - (i % 3) * 0.19)
-				_prop(leaf.translated_local(Vector3.FORWARD * 1.1), Vector3(0.84, 0.16, 2.3), Color("#209658"))
-				leaf = leaf.translated_local(Vector3.FORWARD * 2.2).rotated_local(Vector3.RIGHT, -0.78)
-				_prop(leaf.translated_local(Vector3.FORWARD * 0.85), Vector3(0.58, 0.11, 1.8), Color("#68bd48"))
+		var palms: Array[Transform3D] = []
+		for m in range(1426 if side < 0 else 1456, 2025, 60):
+			var tree := _frame(m, side * 7.6, -0.07)
+			tree = tree.rotated_local(Vector3.UP, m * 0.37)
+			palms.append(tree.scaled_local(Vector3.ONE * (1.06 + 0.13 * sin(m))))
+		_batch_model(PALM, palms, "PalmsLeft" if side < 0 else "PalmsRight")
 		for m in range(1910, 2000, 8):
 			_prop(_frame(m, x, 2.5), Vector3(0.08, 5, 0.08), NAVY)
 			_prop(_frame(m, x + side * 0.54, 3.5), Vector3(1.08, 3, 0.08), RED if m % 16 == 6 else GOLD)
@@ -235,41 +258,32 @@ func _sign(t: Transform3D, caption: String, size: float) -> void:
 	path.add_child(node)
 
 func _gate(m: int, title: String) -> void:
-	var finish := m == F.FINISH
-	var accent := GOLD if finish else MINT
+	if m == F.FINISH:
+		_place(FINISH, _frame(m), "FinishArch")
+		for i in 16:
+			for j in 3:
+				_prop(_frame(m + (j-1)*0.55, (i-7.5)*0.55, 0.025),
+					Vector3(0.55, 1, 0.55), WHITE if (i+j)%2 else NAVY, "Paint")
+		return
 	for side in [-1, 1]:
 		var x: float = side * 4.8
 		_prop(_frame(m, x, 2.6), Vector3(0.85, 5.2, 1.2), RED)
 		for y in [0.55, 3.6, 3.95]:
 			_prop(_frame(m, x, y), Vector3(0.9, 0.19, 1.25), WHITE)
-		if finish:
-			continue
-		_prop(_frame(m+3, x + side, 0.49), Vector3(1, 0.98, 9), NAVY)
-		_prop(_frame(m+3, x + side, 1), Vector3(1.1, 0.1, 9), accent)
-		for i in 6:
-			var rack := _frame(m + i * 1.4, x + side, 1.24)
-			_prop(rack, Vector3(0.56, 0.4, 0.65), RED if i % 2 else GOLD, "Rock")
-			_sign(rack.translated_local(Vector3(0, 0.5, 0)), str(i+1), 0.42)
+		var rack := _frame(m, side * 6.1, -0.06).rotated_local(Vector3.UP, PI / 2)
+		_place(RACK, rack, "%sRack%d" % [title, side])
+		# Continue past the gate posts so the row is visible during the QTE.
+		var row := _frame(m + 4.2, side * 6.1, -0.06).rotated_local(Vector3.UP, PI / 2)
+		_place(RACK, row, "%sRow%d" % [title, side])
 	_prop(_frame(m, 0, 5.2), Vector3(10.5, 1.7, 1.2), NAVY)
-	_prop(_frame(m, 0, 6.12), Vector3(10.5, 0.18, 1.2), accent)
+	_prop(_frame(m, 0, 6.12), Vector3(10.5, 0.18, 1.2), MINT)
 	_sign(_frame(m, 0, 5.22).translated_local(Vector3.BACK * 0.62),
-		title if finish else title + ("   /   BIKE" if m == F.T1 else "   /   RUN"), 1.34)
-	if finish:
-		for i in 16:
-			for j in 3:
-				_prop(_frame(m + (j-1)*0.55, (i-7.5)*0.55, 0.025),
-					Vector3(0.55, 0.025, 0.55), WHITE if (i+j)%2 else NAVY)
-	else:
-		for i in 12:
-			_prop(_frame(m + i - 3, 0, 0.015), Vector3(8.6, 0.024, 1), accent if i%2 else TEAL)
+		title + ("   /   BIKE" if m == F.T1 else "   /   RUN"), 1.34)
+	for i in 12:
+		_prop(_frame(m + i - 3, 0, 0.015), Vector3(8.6, 0.024, 1), MINT if i%2 else TEAL)
 
 func _aid(m: float, lane: float) -> void:
-	var x := signf(lane) * 6.5
-	_prop(_frame(m, x, 0.5), Vector3(2, 1, 4), NAVY)
-	for dz in [-1.8, 1.8]:
-		_prop(_frame(m + dz, x, 1.5), Vector3(0.12, 3, 0.12), WHITE)
-	_prop(_frame(m, x, 3), Vector3(3.8, 0.94, 4), TEAL)
-	_sign(_frame(m-2.04, x, 3), "+  AID", 0.79)
+	_place(TENT, _frame(m, signf(lane) * 7.6, -0.06), "Tent%d" % m)
 	var bottle := m < F.T2
 	var t := _frame(m, lane, 1.14)
 	_prop(t, Vector3(0.85, 1.23, 0.8 if bottle else 0.28), TEAL, "Post" if bottle else "Box")

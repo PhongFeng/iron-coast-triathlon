@@ -1,6 +1,30 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/course/coastal_course.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/coastal_water.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="Ocean"]
+shader = ExtResource("2")
+shader_parameter/lagoon = false
+
+[sub_resource type="ShaderMaterial" id="Shallows"]
+shader = ExtResource("2")
+shader_parameter/lagoon = true
+
+[sub_resource type="PlaneMesh" id="Sea"]
+size = Vector2(4800, 4800)
+subdivide_width = 31
+subdivide_depth = 47
 
 [node name="CoastalCourse" type="Path3D"]
 script = ExtResource("1")
+
+[node name="Atlantic" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.32, -960)
+cast_shadow = 0
+material_override = SubResource("Ocean")
+mesh = SubResource("Sea")
+
+[node name="Lagoon" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+material_override = SubResource("Shallows")

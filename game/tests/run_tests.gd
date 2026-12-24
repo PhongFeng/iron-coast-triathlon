@@ -67,6 +67,9 @@ func _race_flow(main: Node) -> Array:
 	GameState.load_save()
 	GameState.set_state("MENU")
 	add_child(main)
+	var total := preload("res://tests/test_course.gd").triangles(main)
+	print("Race triangles (all stages): ", total)
+	checks.append({"name":"race_scene_budget", "passed":total > 0 and total <= 150000})
 	checks.append_array(_racer_models(main))
 	main.menu.get_node("StartButton").pressed.emit()
 	checks.append({"name":"start_from_menu", "passed":GameState.state == "COUNTDOWN"

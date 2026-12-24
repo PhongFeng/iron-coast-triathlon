@@ -34,6 +34,8 @@ func _ready() -> void:
 		results.append({"name": "webgl_compatibility_renderer", "passed": false, "error": "renderer is " + str(method)})
 
 	# 4. Verify GameState score logic
+	var original_path := GameState.save_path
+	GameState.save_path = "user://score_test_%d.json" % get_instance_id()
 	GameState.reset_run()
 	GameState.add_score(10)
 	if GameState.score == 10 and GameState.state == "PLAYING":
@@ -41,6 +43,15 @@ func _ready() -> void:
 	else:
 		passed = false
 		results.append({"name": "game_state_score", "passed": false, "error": "score update failed"})
+
+	if FileAccess.file_exists(GameState.save_path):
+		DirAccess.remove_absolute(GameState.save_path)
+	GameState.save_path = original_path
+
+	var checks := preload("res://tests/test_race_simulation.gd").new().run()
+	for result in checks:
+		results.append(result)
+		passed = passed and result.passed
 
 	var summary := {"passed": passed, "total": results.size(), "cases": results}
 	print("SMITHARNESS_TESTS_JSON: " + JSON.stringify(summary))

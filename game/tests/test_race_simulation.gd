@@ -1,0 +1,235 @@
+extends RefCounted
+
+const S := RaceConfig.Stage
+const C = preload("res://scripts/race/race_config.gd")
+var sim := RaceSimulation.new()
+var cases := []
+var terrain := {}
+
+func check(label: String, ok: bool) -> void:
+	cases.append({"name": label, "passed": ok})
+
+func run() -> Array:
+	cases.clear()
+	_transitions()
+	_movement()
+	_drafting()
+	_resources()
+	_finishes()
+	return cases
+
+func _fixture(stage: int, meters: float) -> RaceSimulation.RaceState:
+	var race := sim.reset()
+	race.phase = "PLAYING"
+	race.countdown_ticks = 0
+	race.eligible = false
+	var p := race.player
+	p.stage = stage
+	p.progress_m = meters
+	p.leg_distance = meters - C.START[stage]
+	return race
+
+func _transitions() -> void:
+	for stage in [S.T1, S.T2]:
+		for perfect in [true, false]:
+			var race := _fixture(stage - 1, C.START[stage] - 0.001)
+			var p := race.player
+			p.speed_mps = 2
+			sim.step(race)
+			var duration := 132 if perfect else 330
+			var locked := true
+			for t in range(1, duration + 1):
+				locked = locked and p.progress_m == C.START[stage] and p.stage == stage and p.speed_mps == 0
+				var i := C.QTE_TICKS.find(t)
+				sim.step(race, {"edges": [C.QTE_KEYS[stage][i]]} if perfect and i >= 0 else {})
+			check("%s_lock_%d" % [C.STAGES[stage], duration], locked and p.stage == stage + 1
+				and p.splits_ticks == [1, duration] and (p.launch_ticks > 0) == perfect)
+			sim.step(race)
+			check("%s_launch_%d" % [C.STAGES[stage], duration],
+				is_equal_approx(p.speed_mps, C.ACCEL[p.stage] / 60.0 * (1.5 if perfect else 1.0)))
+	for offset in [-13, -12, -6, -5, 5, 6, 12, 13]:
+		var race := _fixture(S.T1, 300)
+		race.player.stage_ticks = 35 + offset
+		sim.step(race, {"edges": ["left"]})
+		var points := 2 if absi(offset) <= 5 else (1 if absi(offset) <= 12 else 0)
+		check("window_%d" % offset, race.player.qte_points == points)
+	var wrong := _fixture(S.T2, 1400)
+	wrong.player.stage_ticks = 35
+	sim.step(wrong, {"edges": ["left", "right"]})
+	sim.step(wrong, {"edges": ["right"]})
+	check("first_edge_consumes_beat", wrong.player.qte_grades[0] == "Miss")
+
+func _sample(_m: float, _lane: float) -> Dictionary:
+	return terrain
+
+func _speed(stage: int, taps: int, modifiers := {}) -> float:
+	terrain = modifiers
+	sim.sample = _sample
+	var race := _fixture(stage, C.START[stage])
+	for t in range(1, 361):
+		sim.step(race, {"edges": ["beat"]} if taps > 0 and t % taps == 0 else {})
+	sim.sample = Callable()
+	return race.player.speed_mps
+
+func _movement() -> void:
+	for stage in [S.SWIM, S.BIKE, S.RUN]:
+		var base := _speed(stage, 0)
+		check("rhythm_and_spam_" + C.STAGES[stage], _speed(stage, C.PERIOD[stage]) > base
+			and _speed(stage, 5) < base)
+	check("current", _speed(S.SWIM, 0, {"current": -0.1}) < 2.4 and _speed(S.SWIM, 0, {"current": 0.1}) > 2.4)
+	check("slope", is_equal_approx(_speed(S.BIKE, 0, {"grade": 0.04}), 10.56)
+		and is_equal_approx(_speed(S.BIKE, 0, {"grade": -0.04}), 13.44))
+	var race := sim.reset()
+	for t in 180:
+		sim.step(race)
+	check("countdown_excluded", race.phase == "PLAYING" and race.elapsed_ticks == 0 and race.trace.size() == 1)
+	race.phase = "PAUSED"
+	var before := race.player.snapshot()
+	sim.step(race, {"steer": 1})
+	check("pause_freezes", race.elapsed_ticks == 0 and before == race.player.snapshot())
+	race.phase = "PLAYING"
+	sim.step(race)
+	check("tie_by_id", race.player.rank == 1 and race.rivals.back().rank == 6)
+	check("zones", [C.zone(119), C.zone(120), C.zone(135), C.zone(150), C.zone(170)] == [1,2,3,4,5])
+
+func _drafting() -> void:
+	for pair in [[1.5, 1.0], [9.5, -1.0], [1.49, 0], [9.51, 0], [5, 1.01]]:
+		var race := _fixture(S.BIKE, 400)
+		var lead := race.rivals[0]
+		lead.stage = S.BIKE
+		lead.progress_m = 400 + pair[0]
+		lead.lateral_offset = pair[1]
+		sim.step(race, {"draft": true, "sprint": true})
+		var cost := (100 - race.player.stamina) * 60 / 2.5
+		check("draft_" + str(pair), is_equal_approx(cost, 0.55 if pair[1] in [1.0, -1.0] else 1.0))
+	var race := _fixture(S.BIKE, 400)
+	var lead := race.rivals[0]
+	var p := race.player
+	lead.stage = S.BIKE
+	lead.progress_m = 405
+	lead.leg_distance = 105
+	lead.lateral_offset = 0
+	for t in 120:
+		sim.step(race, {"draft": true})
+	check("charge", p.charge_ticks == 120)
+	lead.lateral_offset = 2
+	sim.step(race, {"draft": true})
+	check("alignment_loss", p.charge_ticks == 0)
+	lead.lateral_offset = 0
+	for t in 120:
+		sim.step(race, {"draft": true})
+	sim.step(race, {"draft_released": true})
+	check("slingshot", p.boost_ticks == 179 and p.charge_ticks == 0)
+	for t in 179:
+		sim.step(race, {"draft": true})
+	check("cooldown", p.cooldown_ticks == 300 and p.charge_ticks == 0)
+
+func _resources() -> void:
+	var race := _fixture(S.RUN, 1799.99)
+	var p := race.player
+	p.speed_mps = 5
+	p.stamina = 30
+	sim.step(race, {"edges": ["kick"]})
+	check("early_kick", not p.kick_used)
+	sim.step(race, {"edges": ["kick"]})
+	check("kick_1800", p.kick_active and p.kick_used)
+	p.stamina = 0.01
+	sim.step(race)
+	check("exhaustion", p.bonked and not p.kick_active and p.kick_used)
+	for t in 360:
+		sim.step(race, {"sprint": true})
+	check("six_second_bonk", p.bonked and p.stamina == 18)
+	sim.step(race, {"sprint": true})
+	check("recovered", not p.bonked and p.stamina < 18)
+	race = _fixture(S.RUN, 1579.99)
+	p = race.player
+	p.lateral_offset = -2
+	p.stamina = 10
+	p.speed_mps = 5
+	sim.step(race)
+	var after := p.stamina
+	p.progress_m = 1579.99
+	p.leg_distance = 179.99
+	sim.step(race)
+	check("single_use_gel", p.pickup_mask == 4 and is_equal_approx(after, 25.002) and p.stamina < 26)
+
+func _finish(frame: Dictionary) -> RaceSimulation.RaceState:
+	var race := sim.reset(42)
+	for i in 30000:
+		sim.step(race, frame)
+		if race.phase == "RESULTS":
+			break
+	return race
+
+func _paced(optimized: bool) -> Array:
+	var race := sim.reset()
+	var p := race.player
+	for t in 24000:
+		var frame := {"push": p.progress_m < 1800 if optimized else p.stage == S.BIKE}
+		var local := p.stage_ticks + 1
+		if p.stage in [S.T1, S.T2]:
+			var i := C.QTE_TICKS.find(local)
+			if i >= 0:
+				frame.edges = [C.QTE_KEYS[p.stage][i]]
+		elif optimized:
+			frame.edges = ["beat"] if local % C.PERIOD[p.stage] == 0 else []
+			if p.progress_m >= 1900 and not p.kick_used:
+				frame.edges.append("kick")
+		sim.step(race, frame)
+		if race.phase == "RESULTS":
+			break
+	return p.splits_ticks
+
+func _finishes() -> void:
+	var slow := _finish({"ease": true})
+	var replay := _finish({"ease": true})
+	var times := {}
+	var stable := slow.trace == replay.trace
+	for r in slow.racers:
+		stable = stable and r.snapshot() == replay.racers[r.id].snapshot() and r.stage == S.FINISH
+		times[r.finish_ticks] = true
+	check("deterministic_six_finishers", stable and times.size() == 6)
+	var neutral := _finish({})
+	var p := neutral.player
+	var stages := []
+	for row in neutral.trace:
+		if stages.is_empty() or stages.back() != row[3]:
+			stages.append(row[3])
+	check("baseline_splits", p.splits_ticks == [7570, 330, 5652, 330, 7275])
+	check("clean_splits", _paced(false) == [7570, 132, 5122, 132, 7247])
+	check("optimized_splits", _paced(true) == [6393, 132, 4759, 132, 6070])
+	check("stage_order_and_clock", stages == [0,1,2,3,4,5] and p.splits_ticks.size() == 5
+		and p.splits_ticks.reduce(func(a,b): return a+b) == p.finish_ticks and neutral.medal == "Bronze")
+	check("medal_cutoffs", C.medal(19200) == "Gold" and C.medal(19201) == "Silver"
+		and C.medal(20400) == "Silver" and C.medal(20401) == "Bronze"
+		and C.medal(21300) == "Bronze" and C.medal(21301) == "Finisher")
+	var store := preload("res://scripts/game_state.gd").new()
+	store.save_path = "user://race_test_%d.json" % store.get_instance_id()
+	store.start_race()
+	store.set_state("PAUSED")
+	store.step_race()
+	check("autoload_pause", store.race.countdown_ticks == 180)
+	store.set_state("COUNTDOWN")
+	for i in 30000:
+		store.step_race({"ease": true})
+		if store.state == "RESULTS":
+			break
+	check("first_pb", store.state == "RESULTS" and store.pb_ticks == slow.elapsed_ticks and not store.session_only)
+	neutral.eligible = false
+	check("ineligible_and_equal", not store.record_finish(neutral) and not store.record_finish(replay))
+	neutral.eligible = true
+	store.master_volume = 0.42
+	check("faster_only", store.record_finish(neutral) and not store.record_finish(slow))
+	store.load_save()
+	check("pb_round_trip", store.pb_ticks == p.finish_ticks and store.master_volume == 0.42
+		and store.pb_trace.size() == neutral.trace.size())
+	store.pb_trace = [[0, -1, 0, 0]]
+	store.save_data()
+	store.load_save()
+	check("invalid_trace", store.pb_ticks == p.finish_ticks and store.pb_trace.is_empty())
+	store.pb_splits_ticks = [0, 1, 2, 3, 4]
+	store.save_data()
+	store.load_save()
+	check("invalid_pb", store.pb_ticks == null and store.master_volume == 0.42)
+	DirAccess.remove_absolute(store.save_path)
+	store.free()

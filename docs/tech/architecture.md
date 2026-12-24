@@ -67,3 +67,16 @@ The optional sampler takes distance and lane in metres. Supply a dictionary or o
 Instantiate `res://scenes/course/coastal_course.tscn` at the world origin. Pass `course.sample` to RaceSimulation. The Path3D stores one Curve3D point per metre, so use the sampler for exact station alignment. Its local transform faces down-course along −Z. The forward, right and up vectors form the camera and athlete frame. The sample also exposes lane_min, lane_max, surface, fractional current and grade. Gate and aid_index identify exact stations. Use CourseFeatures.AIDS and the simulation's crossing rule for moving pickups. The four Aid nodes mark the lane centers. Current markings bracket the entire playable width. Gold arrows oppose travel and mint arrows assist it.
 
 Run `res://scenes/course/course_preview.tscn` directly. Space cycles between landmarks, W/S scrubs distance and A/D checks lateral clearance. The preview supplies its own camera, sky and sun. The course uses generated strips and primitive instances in 150 m sectors with no imported assets. The headless test counts 46,636 triangles across all sectors including a two-triangle allowance per label character. It enforces the 66,000 scenery allocation within the 150,000 scene limit.
+
+## Playable race and stage review
+
+Run `res://scenes/main.tscn`. Start and Retry call `GameState.start_race` with the live CoastalCourse sampler. Escape pauses or resumes the active countdown or race. Losing focus also pauses. Restart from Pause always creates a fresh, PB-eligible countdown.
+
+- Use A/D or Left/Right to steer. W/Up pushes, S/Down eases and Shift sprints. Tap Space for swim strokes and running steps. T1 prompts A, Space, D and T2 prompts D, Space, A.
+- On Bike, fresh W/S taps also count as cadence beats. Hold Space or E behind a rider with a highlighted wake. At full charge, release or tap Shift to launch. Space still counts as a rhythm tap when pressed.
+- On Run, tap Shift or F with at least 30 stamina from the configured kick marker (currently 1800 m). The HUD uses RaceConfig for the marker and the simulation for eligibility. Aid prompts use the course's sampled lane at each configured station.
+- F7 on the title or results screen starts a preview in Swim. F7 during countdown or play runs neutral simulation ticks to the next stage. Each fresh press skips one stage. Preview races still progress normally between presses. Pause ignores F7. The race is marked ineligible before any skipped ticks and stays ineligible through results.
+
+`race_presenter.gd` builds the six primitive kits and bikes inside instances of `racer.tscn`. The views sample the same course as the simulation. Racers sharing a lane within two metres can separate visually by up to 0.62 m. This never changes timing, rank, draft alignment or pickup tests. The camera blends offsets in the moving course frame, snapping only for initial placement, restart and explicit preview jumps.
+
+The headless flow test sends key events through the controller, completes an eligible race, exercises the preview sequence and compares the saved file before and after preview. The Web QA script clicks Start, steers, pauses, resumes, visits the later stages with F7 and retries with Enter.

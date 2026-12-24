@@ -1,27 +1,50 @@
-extends CharacterBody3D
+extends Node
 
-@export var move_speed: float = 6.5
-@export var jump_velocity: float = 6.2
-@export var gravity: float = 18.0
+const S := RaceConfig.Stage
+const ACTIONS := ["move_left", "move_right", "move_forward", "move_back", "beat", "draft", "sprint", "kick"]
+var held := {}
+var edges: Array[String] = []
+var released := false
 
-func _physics_process(delta: float) -> void:
-	if GameState.state != "PLAYING":
+func clear_edges() -> void:
+	edges.clear()
+	released = false
+
+func reset() -> void:
+	clear_edges()
+	held.clear()
+
+func handle(event: InputEvent, stage: int) -> void:
+	if event.is_echo():
 		return
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	elif Input.is_action_just_pressed("jump"):
-		velocity.y = jump_velocity
+	for action in ACTIONS:
+		if event.is_action_released(action):
+			held.erase(action)
+			if action in ["draft", "beat"] and not (held.has("draft") or held.has("beat")):
+				released = true
+		elif event.is_action_pressed(action) and not held.has(action):
+			held[action] = true
+			match action:
+				"move_left": edges.append("left")
+				"move_right": edges.append("right")
+				"beat", "kick": edges.append(action)
+				"move_forward", "move_back":
+					if stage == S.BIKE:
+						edges.append("beat")
+				"sprint":
+					if stage == S.RUN:
+						edges.append("kick")
+					elif stage == S.BIKE:
+						released = true
 
-	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := Vector3(input_vec.x, 0.0, input_vec.y).normalized()
-	if direction.length() > 0.01:
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
-		look_at(global_position + direction, Vector3.UP)
-	else:
-		velocity.x = move_toward(velocity.x, 0.0, move_speed * 6.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, move_speed * 6.0 * delta)
-
-	move_and_slide()
-	global_position.x = clampf(global_position.x, -9.0, 9.0)
-	global_position.z = clampf(global_position.z, -9.0, 9.0)
+func consume(stage: int) -> Dictionary:
+	var bike := stage == S.BIKE
+	var frame := {
+		"steer": int(held.has("move_right")) - int(held.has("move_left")),
+		"push": held.has("move_forward"), "ease": held.has("move_back"),
+		"sprint": held.has("sprint"),
+		"draft": bike and (held.has("draft") or held.has("beat")),
+		"draft_released": bike and released, "edges": edges.duplicate(),
+	}
+	clear_edges()
+	return frame

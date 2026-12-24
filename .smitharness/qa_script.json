@@ -1,0 +1,32 @@
+{
+  "steps": [
+    {"action": "screenshot", "name": "boot"},
+    {"action": "click_rel", "x": 0.5, "y": 0.34},
+    {"action": "wait", "ms": 4100},
+    {"action": "key_hold", "keys": ["KeyA"], "hold_ms": 380},
+    {"action": "screenshot", "name": "gameplay", "diff_from": "boot"},
+    {"action": "key_tap", "key": "Escape", "hold_ms": 90},
+    {"action": "wait", "ms": 500},
+    {"action": "screenshot", "name": "pause", "diff_from": "gameplay"},
+    {"action": "key_tap", "key": "Escape", "hold_ms": 90},
+    {"action": "wait", "ms": 450},
+    {"action": "key_tap", "key": "F7", "hold_ms": 90},
+    {"action": "wait", "ms": 750},
+    {"action": "screenshot", "name": "t1", "diff_from": "gameplay"},
+    {"action": "key_tap", "key": "F7", "hold_ms": 90},
+    {"action": "wait", "ms": 850},
+    {"action": "screenshot", "name": "bike", "diff_from": "t1"},
+    {"action": "key_tap", "key": "F7", "hold_ms": 90},
+    {"action": "wait", "ms": 750},
+    {"action": "screenshot", "name": "t2", "diff_from": "bike"},
+    {"action": "key_tap", "key": "F7", "hold_ms": 90},
+    {"action": "wait", "ms": 850},
+    {"action": "screenshot", "name": "run", "diff_from": "t2"},
+    {"action": "key_tap", "key": "F7", "hold_ms": 90},
+    {"action": "wait", "ms": 800},
+    {"action": "screenshot", "name": "finish", "diff_from": "run"},
+    {"action": "key_tap", "key": "Enter", "hold_ms": 90},
+    {"action": "wait", "ms": 500},
+    {"action": "screenshot", "name": "retry", "diff_from": "finish"}
+  ]
+}

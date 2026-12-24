@@ -31,6 +31,7 @@ func _fixture(stage: int, meters: float) -> RaceSimulation.RaceState:
 
 func _transitions() -> void:
 	for stage in [S.T1, S.T2]:
+		var durations := []
 		for perfect in [true, false]:
 			var race := _fixture(stage - 1, C.START[stage] - 0.001)
 			var p := race.player
@@ -44,9 +45,14 @@ func _transitions() -> void:
 				sim.step(race, {"edges": [C.QTE_KEYS[stage][i]]} if perfect and i >= 0 else {})
 			check("%s_lock_%d" % [C.STAGES[stage], duration], locked and p.stage == stage + 1
 				and p.splits_ticks == [1, duration] and (p.launch_ticks > 0) == perfect)
+			durations.append(p.splits_ticks.back())
+			var grade := "Perfect" if perfect else "Miss"
+			check("%s_grades_%s" % [C.STAGES[stage], grade], p.qte_grades == [grade, grade, grade]
+				and p.qte_points == (6 if perfect else 0))
 			sim.step(race)
 			check("%s_launch_%d" % [C.STAGES[stage], duration],
 				is_equal_approx(p.speed_mps, C.ACCEL[p.stage] / 60.0 * (1.5 if perfect else 1.0)))
+		check(C.STAGES[stage] + "_perfect_saves_198_ticks", durations[1] - durations[0] == 198)
 	for offset in [-13, -12, -6, -5, 5, 6, 12, 13]:
 		var race := _fixture(S.T1, 300)
 		race.player.stage_ticks = 35 + offset
@@ -92,7 +98,22 @@ func _movement() -> void:
 	check("tie_by_id", race.player.rank == 1 and race.rivals.back().rank == 6)
 	check("zones", [C.zone(119), C.zone(120), C.zone(135), C.zone(150), C.zone(170)] == [1,2,3,4,5])
 
+func _sprint_cost(draft: bool) -> float:
+	var race := _fixture(S.BIKE, 400)
+	var lead := race.rivals[0]
+	lead.stage = S.BIKE
+	lead.progress_m = 405
+	lead.leg_distance = 105
+	lead.lateral_offset = 0
+	for tick in 60:
+		sim.step(race, {"draft": draft, "sprint": true})
+	return 100.0 - race.player.stamina
+
 func _drafting() -> void:
+	var solo := _sprint_cost(false)
+	var aligned := _sprint_cost(true)
+	check("draft_saves_45_percent", is_equal_approx(solo, 2.5)
+		and is_equal_approx((solo - aligned) / solo, 0.45))
 	for pair in [[1.5, 1.0], [9.5, -1.0], [1.49, 0], [9.51, 0], [5, 1.01]]:
 		var race := _fixture(S.BIKE, 400)
 		var lead := race.rivals[0]
@@ -122,9 +143,27 @@ func _drafting() -> void:
 	check("slingshot", p.boost_ticks == 179 and p.charge_ticks == 0)
 	for t in 179:
 		sim.step(race, {"draft": true})
+	check("slingshot_speed", is_equal_approx(p.speed_mps, 12.0 * 1.15))
 	check("cooldown", p.cooldown_ticks == 300 and p.charge_ticks == 0)
 
 func _resources() -> void:
+	for i in C.PICKUPS.size():
+		var marker: Vector2 = C.PICKUPS[i]
+		for offset in [0.75, 0.76]:
+			var attempt := _fixture(S.BIKE if i < 2 else S.RUN, marker.x - 0.01)
+			var athlete := attempt.player
+			athlete.speed_mps = 5
+			athlete.stamina = 50
+			athlete.lateral_offset = marker.y + offset
+			sim.step(attempt)
+			var hit: bool = offset == 0.75
+			check("aid_%d_offset_%.2f" % [marker.x, offset],
+				athlete.pickup_mask == ((1 << i) if hit else 0)
+				and is_equal_approx(athlete.stamina, 65.002 if hit else 50.002))
+	var tired := _fixture(S.RUN, 1800)
+	tired.player.stamina = 29.99
+	sim.step(tired, {"edges": ["kick"]})
+	check("kick_requires_30_stamina", not tired.player.kick_used)
 	var race := _fixture(S.RUN, 1799.99)
 	var p := race.player
 	p.speed_mps = 5
@@ -141,6 +180,9 @@ func _resources() -> void:
 	check("six_second_bonk", p.bonked and p.stamina == 18)
 	sim.step(race, {"sprint": true})
 	check("recovered", not p.bonked and p.stamina < 18)
+	p.stamina = 50
+	sim.step(race, {"edges": ["kick"]})
+	check("spent_kick_stays_spent", p.kick_used and not p.kick_active)
 	race = _fixture(S.RUN, 1579.99)
 	p = race.player
 	p.lateral_offset = -2
@@ -189,6 +231,21 @@ func _finishes() -> void:
 		stable = stable and r.snapshot() == replay.racers[r.id].snapshot() and r.stage == S.FINISH
 		times[r.finish_ticks] = true
 	check("deterministic_six_finishers", stable and times.size() == 6)
+	var names := ["Strong Swimmer", "Aero Cyclist", "Marathon Closer", "Balanced Pro", "Tactical Pacer"]
+	var transitions := [[165, 231], [198, 198], [231, 132], [132, 132], [264, 264]]
+	check("five_rivals", slow.rivals.size() == 5)
+	for i in slow.rivals.size():
+		var rival := slow.rivals[i]
+		var splits := rival.splits_ticks
+		check("profile_" + names[i], rival.profile == names[i] and rival.id == i + 1
+			and rival.lateral_offset == (i - 2) * 1.25 and rival.kick_used
+			and splits.size() == 5 and [splits[1], splits[3]] == transitions[i])
+	var sorted_times := times.keys()
+	sorted_times.sort()
+	var ranked := slow.player.rank == 6
+	for r in slow.racers:
+		ranked = ranked and r.rank == sorted_times.find(r.finish_ticks) + 1
+	check("ranking_by_finish_time", ranked)
 	var neutral := _finish({})
 	var p := neutral.player
 	var stages := []

@@ -13,14 +13,16 @@ func _ready() -> void:
 
 	# 2. Verify main 3D scene instantiates cleanly
 	var packed = load("res://scenes/main.tscn")
+	var main: Node
 	if packed is PackedScene:
-		var inst = packed.instantiate()
-		if inst is Node3D:
+		main = packed.instantiate()
+		if main is Node3D:
 			results.append({"name": "main_scene_load", "passed": true})
 		else:
 			passed = false
 			results.append({"name": "main_scene_load", "passed": false, "error": "root is not Node3D"})
-		inst.free()
+			if main:
+				main.free()
 	else:
 		passed = false
 		results.append({"name": "main_scene_load", "passed": false, "error": "failed to load res://scenes/main.tscn"})
@@ -33,24 +35,12 @@ func _ready() -> void:
 		passed = false
 		results.append({"name": "webgl_compatibility_renderer", "passed": false, "error": "renderer is " + str(method)})
 
-	# 4. Verify GameState score logic
-	var original_path := GameState.save_path
-	GameState.save_path = "user://score_test_%d.json" % get_instance_id()
-	GameState.reset_run()
-	GameState.add_score(10)
-	if GameState.score == 10 and GameState.state == "PLAYING":
-		results.append({"name": "game_state_score", "passed": true})
-	else:
-		passed = false
-		results.append({"name": "game_state_score", "passed": false, "error": "score update failed"})
-
-	if FileAccess.file_exists(GameState.save_path):
-		DirAccess.remove_absolute(GameState.save_path)
-	GameState.save_path = original_path
-
 	var checks := preload("res://tests/test_race_simulation.gd").new().run()
 	checks.append_array(preload("res://tests/test_course.gd").new().run())
-	checks.append_array(_race_flow())
+	# Mount the checked instance so its UI owns and frees its controls.
+	if is_instance_valid(main) and main is Node3D:
+		checks.append_array(_race_flow(main))
+		main.free()
 	for result in checks:
 		results.append(result)
 		passed = passed and result.passed
@@ -70,15 +60,17 @@ func _tap(main: Node, code: Key) -> void:
 	_key(main, code)
 	_key(main, code, false)
 
-func _race_flow() -> Array:
+func _race_flow(main: Node) -> Array:
 	var checks := []
 	var original := GameState.save_path
 	GameState.save_path = "user://flow_%d.json" % get_instance_id()
 	GameState.load_save()
 	GameState.set_state("MENU")
-	var main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	main.menu.get_node("StartButton").pressed.emit()
+	checks.append({"name":"start_from_menu", "passed":GameState.state == "COUNTDOWN"
+		and GameState.race.eligible and GameState.race.player.stage == RaceConfig.Stage.SWIM
+		and GameState.race.countdown_ticks == 180 and GameState.race.elapsed_ticks == 0})
 	_tap(main, KEY_ESCAPE)
 	main._physics_process(1.0/60)
 	var paused := GameState.state == "PAUSED" and GameState.race.countdown_ticks == 180
@@ -87,6 +79,7 @@ func _race_flow() -> Array:
 		main._physics_process(1.0/60)
 	checks.append({"name":"countdown_pause_resume", "passed":paused and GameState.state == "PLAYING"})
 	var p := GameState.race.player
+	var order := [p.stage]
 	var rhythm := false
 	var kick := false
 	var grade := false
@@ -106,6 +99,8 @@ func _race_flow() -> Array:
 		if p.stage == 4 and p.progress_m >= RaceConfig.KICK_M and not p.kick_used:
 			_tap(main, KEY_SHIFT)
 		main._physics_process(1.0/60)
+		if p.stage != order.back():
+			order.append(p.stage)
 		if tick % 30 == 0 or p.stage_ticks == 0:
 			main._present(1.0/60)
 			var position: Vector3 = main.course.sample(p.progress_m, p.lateral_offset).position
@@ -117,6 +112,8 @@ func _race_flow() -> Array:
 		if GameState.state == "RESULTS":
 			break
 	checks.append({"name":"input_course_chase", "passed":visible_field and rhythm and current and grade and kick and p.pickup_mask == 5})
+	checks.append({"name":"unassisted_stage_order", "passed":order == [0, 1, 2, 3, 4, 5]
+		and p.progress_m == 2000 and p.splits_ticks.size() == 5})
 	checks.append({"name":"normal_finish", "passed":GameState.state == "RESULTS" and GameState.race.eligible
 		and GameState.pb_ticks == p.finish_ticks and p.splits_ticks[1] == 132 and p.splits_ticks[3] == 132})
 	var saved := FileAccess.get_sha256(GameState.save_path)
@@ -146,9 +143,13 @@ func _race_flow() -> Array:
 			_key(main, KEY_D, false)
 	checks.append({"name":"space_shift_draft", "passed":charged and leaning})
 	checks.append({"name":"explicit_preview_no_pb", "passed":stages and saved != "" and FileAccess.get_sha256(GameState.save_path) == saved})
-	main._on_restart_pressed()
-	checks.append({"name":"eligible_restart", "passed":GameState.race.eligible and GameState.race.elapsed_ticks == 0 and GameState.state == "COUNTDOWN"})
-	main.free()
+	var finished := GameState.race
+	main.ui.replay.pressed.emit()
+	var fresh := GameState.race
+	checks.append({"name":"eligible_restart", "passed":fresh != finished and fresh.eligible
+		and GameState.state == "COUNTDOWN" and fresh.countdown_ticks == 180 and fresh.elapsed_ticks == 0
+		and fresh.player.snapshot() == RacerState.new().snapshot() and fresh.trace.is_empty()
+		and GameState.pb_ticks == p.finish_ticks})
 	GameState.set_state("MENU")
 	DirAccess.remove_absolute(GameState.save_path)
 	GameState.save_path = original

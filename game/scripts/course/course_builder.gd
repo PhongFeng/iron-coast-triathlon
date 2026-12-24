@@ -15,7 +15,7 @@ const NAVY := Color("#12304b")
 const RED := Color("#f44028")
 const GOLD := Color("#ffb51c")
 const MINT := Color("#53ffd0")
-const SAND := Color("#efcc93")
+const SAND := Color("#d4ad73")
 const TEAL := Color("#126476")
 
 var path: Path3D
@@ -344,7 +344,7 @@ func _bridge() -> void:
 	_place(BRIDGE, _frame(800, 0, -0.08), "BridgeArch")
 
 func _promenade() -> void:
-	_strip("Paving", 1400, 2030, -6, 6, 0, Color("#dca578"), 2)
+	_strip("Paving", 1400, 2030, -6, 6, 0, Color("#b97e52"), 2)
 	for m in range(1410, 2030, 5):
 		_prop(_frame(m, 0, 0.01), Vector3(12, 1, 0.18), SAND, "Paint")
 	for j in range(-4, 5):
@@ -390,8 +390,8 @@ func _hero_landmarks() -> void:
 	# 3. Sunlit Mediterranean limestone & terracotta coastal villas replacing primitive boxes
 	var villas: Array[Transform3D] = []
 	var villa_specs := [
-		[1565.0, 19.4, -0.05, -PI * 0.50, 1.06],
-		[1885.0, 19.8, -0.05, -PI * 0.48, 1.10],
+		[1485.0, 18.2, -0.05, -PI * 0.50, 1.08],
+		[1835.0, 18.8, -0.05, -PI * 0.48, 1.12],
 	]
 	for vs: Array in villa_specs:
 		var vt: Transform3D = _frame(float(vs[0]), float(vs[1]), float(vs[2])).rotated_local(Vector3.UP, float(vs[3])).scaled_local(Vector3.ONE * float(vs[4]))

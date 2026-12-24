@@ -113,3 +113,39 @@ assets:
     clips: []
     blender_forward: "-Y"
     gltf_forward: "+Z"
+  - id: coastal_lighthouse
+    script: art/blender/build_coastal_heroes.py
+    seed: 41
+    export: art/exports/coastal_lighthouse.glb
+    game_copy: game/assets/models/coastal_lighthouse.glb
+    preview: art/previews/coastal_lighthouse.png
+    height_m: 14.0
+    triangles: 3752
+    materials: [coastal_lighthouse_PBR]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+  - id: palm_tree_hero
+    script: art/blender/build_coastal_heroes.py
+    seed: 73
+    export: art/exports/palm_tree_hero.glb
+    game_copy: game/assets/models/palm_tree_hero.glb
+    preview: art/previews/palm_tree_hero.png
+    height_m: 7.5
+    triangles: 2828
+    materials: [palm_tree_hero_PBR]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"
+  - id: coastal_villa
+    script: art/blender/build_coastal_heroes.py
+    seed: 89
+    export: art/exports/coastal_villa.glb
+    game_copy: game/assets/models/coastal_villa.glb
+    preview: art/previews/coastal_villa.png
+    height_m: 8.0
+    triangles: 4128
+    materials: [coastal_villa_PBR]
+    clips: []
+    blender_forward: "-Y"
+    gltf_forward: "+Z"

@@ -80,3 +80,7 @@ Run `res://scenes/main.tscn`. Start and Retry call `GameState.start_race` with t
 `race_presenter.gd` builds the six primitive kits and bikes inside instances of `racer.tscn`. The views sample the same course as the simulation. Racers sharing a lane within two metres can separate visually by up to 0.62 m. This never changes timing, rank, draft alignment or pickup tests. The camera blends offsets in the moving course frame, snapping only for initial placement, restart and explicit preview jumps.
 
 The headless flow test sends key events through the controller, completes an eligible race, exercises the preview sequence and compares the saved file before and after preview. The Web QA script clicks Start, steers, pauses, resumes, visits the later stages with F7 and retries with Enter.
+
+## Race UI integration
+
+The [screen specification](../../ui/spec.md) describes the implemented race HUD and controls. Main owns gameplay input, camera presentation and fixed simulation steps. RaceUI subscribes to GameState phase, pickup and finish signals and sends start and resume requests to Main. Main passes the current race and draft target to RaceUI during presentation. ProgressRibbon and QTEOverlay draw from that state without advancing any clocks. The Web build uses the bundled font and draws medal icons and timing guides with CanvasItem primitives.

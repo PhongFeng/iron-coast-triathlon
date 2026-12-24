@@ -1,0 +1,45 @@
+extends Control
+
+const C = preload("res://scripts/race/race_config.gd")
+const ACTIONS := {C.Stage.T1: ["Wetsuit", "Helmet", "Bike Mount"],
+	C.Stage.T2: ["Bike Rack", "Shoes", "Sprint Out"]}
+const KEYS := {"left":"A", "right":"D", "beat":"Space"}
+const MINT := Color("#65e1c7")
+const AMBER := Color("#ffb454")
+var player: RacerState
+
+func _init() -> void:
+	custom_minimum_size = Vector2(860, 146)
+
+func _caption(x: float, y: float, caption: String, px: int, ink := Color.WHITE) -> void:
+	draw_string(get_theme_default_font(), Vector2(x-200, y), caption, HORIZONTAL_ALIGNMENT_CENTER, 400, px, ink)
+
+func _draw() -> void:
+	var p := player
+	if not p or not ACTIONS.has(p.stage):
+		return
+	var current := p.qte_grades.find("")
+	var cue := "Tap on the center line"
+	if p.duration_ticks:
+		cue = "Go in %.1f s" % ((p.duration_ticks-p.stage_ticks)/60.0)
+	_caption(size.x/2, 20, "%s     /     %d of 6 pts" % [cue, p.qte_points], 19)
+	var cell := size.x/3
+	for i in 3:
+		var x := (i+0.5)*cell
+		var active := i == current
+		var ink := MINT if active else Color("#c4d4e4")
+		var grade: String = p.qte_grades[i]
+		var offset: int = p.stage_ticks + 1 - C.QTE_TICKS[i]
+		var key: String = KEYS[C.QTE_KEYS[p.stage][i]]
+		if active:
+			draw_rect(Rect2(x-cell/2+5, 32, cell-10, 113), Color("#214156"))
+			grade = "NOW" if absi(offset) <= C.WINDOW else "%.1f s" % (-offset/60.0)
+		_caption(x, 62, "%s   •   %s" % [key, ACTIONS[p.stage][i]], 23, ink)
+		# Each tick is three pixels. Judge the upcoming input tick.
+		for band in [[36, Color("#486078")], [C.WINDOW, AMBER], [C.PERFECT, MINT]]:
+			var half: int = band[0]*3
+			draw_rect(Rect2(x-half, 84, half*2+1, 9), band[1])
+		draw_line(Vector2(x,77), Vector2(x,100), Color.WHITE, 2)
+		if active:
+			draw_circle(Vector2(x+3*clampi(offset,-36,36),88), 8, Color.WHITE, true,-1,true)
+		_caption(x, 133, grade, 22, AMBER if grade == "Miss" else MINT)

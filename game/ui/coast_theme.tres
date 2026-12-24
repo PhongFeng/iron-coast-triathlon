@@ -1,0 +1,58 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.04314, 0.07451, 0.13333, 0.93333)
+content_margin_left = 20
+content_margin_right = 20
+content_margin_top = 14
+content_margin_bottom = 14
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="button"]
+bg_color = Color(0.13725, 0.23529, 0.32941, 1.0)
+content_margin_left = 16
+content_margin_right = 16
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.20784, 0.38431, 0.50196, 1.0)
+content_margin_left = 16
+content_margin_right = 16
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_color = Color(0.39608, 0.88235, 0.78039, 1.0)
+border_width_left = 3
+border_width_top = 3
+border_width_bottom = 3
+border_width_right = 3
+expand_margin_left = 4
+expand_margin_top = 4
+expand_margin_bottom = 4
+expand_margin_right = 4
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+
+[resource]
+default_font_size = 20
+PanelContainer/styles/panel = SubResource("panel")
+Label/colors/font_color = Color(0.94118, 0.96078, 0.99216, 1.0)
+Button/styles/normal = SubResource("button")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("hover")
+Button/styles/focus = SubResource("focus")
+HSlider/styles/focus = SubResource("focus")
+HBoxContainer/constants/separation = 16
+VBoxContainer/constants/separation = 8

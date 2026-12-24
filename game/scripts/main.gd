@@ -10,6 +10,7 @@ const S := C.Stage
 @onready var ui := $UI
 @onready var menu: VBoxContainer = ui.menu
 
+var vfx_enabled := true
 var ghost_view: Node3D
 var lineup := RaceSimulation.RaceState.new(42)
 
@@ -67,6 +68,11 @@ func _present(delta: float, snap := false) -> void:
 	var target := -1
 	if p.stage == S.BIKE and not (p.bonked or p.cooldown_ticks or p.boost_ticks):
 		target = GameState.simulation.draft_target(race)
+	# The prompt can advertise a new candidate before the next simulation tick.
+	# Render only the rider the simulation actually locked.
+	var leader: RacerState
+	if p.draft_target_id > 0 and p.draft_target_id < race.racers.size():
+		leader = race.racers[p.draft_target_id]
 	for r in race.racers:
 		var view := $Racers.get_child(r.id)
 		var gap := absf(r.progress_m-p.progress_m)
@@ -80,7 +86,7 @@ func _present(delta: float, snap := false) -> void:
 				var side := -1.0 if separation < 0 else 1.0
 				var overlap := maxf(0.0, 0.62 - absf(separation))
 				lane += side * overlap * (1.0 - smoothstep(0, 2, gap))
-			view.present(r, course, delta, lane, r.id == target)
+			view.present(r, course, delta, lane, leader, vfx_enabled)
 	if GameState.ghost and GameState.ghost_enabled and race.eligible and race.phase == "PLAYING":
 		if not ghost_view:
 			ghost_view = GameState.ghost.create_view()
@@ -88,7 +94,8 @@ func _present(delta: float, snap := false) -> void:
 		GameState.ghost.present(ghost_view, course, race.elapsed_ticks, p.progress_m)
 	else:
 		_clear_ghost()
-	camera.follow(course, p, delta, snap)
+	course.present_currents(p, vfx_enabled)
+	camera.follow(course, p, delta, snap, vfx_enabled)
 	ui.present(race, target)
 
 func _on_stage_changed(id: int, _stage: int, _ticks: int) -> void:

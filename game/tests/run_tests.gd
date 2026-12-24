@@ -65,6 +65,7 @@ func _run_all() -> Array:
 	if is_instance_valid(main) and main is Node3D:
 		checks.append_array(_race_flow(main))
 		checks.append_array(preload("res://tests/test_ghost_racer.gd").new().run(main))
+		checks.append_array(preload("res://tests/test_race_vfx.gd").new().run(main))
 		main.free()
 	results.append_array(checks)
 	return results
@@ -239,7 +240,7 @@ func _racer_models(main: Node) -> Array:
 		r.stage = stage
 		r.progress_m = RaceConfig.START[stage]
 		r.leg_distance = 0
-		view.present(r, main.course, 0, 0, false)
+		view.present(r, main.course, 0, 0)
 		var valid: bool = view.player.current_animation == clips[stage] and view.cap.visible == (stage == 0) \
 			and view.helmet.visible == (stage in [2, 3]) and view.bicycle.visible == (stage in [2, 3])
 		checks.append({"name":"model_" + RaceConfig.STAGES[stage], "passed":valid})
@@ -247,7 +248,7 @@ func _racer_models(main: Node) -> Array:
 			var synced := true
 			for phase in 8:
 				r.leg_distance = phase * RaceConfig.BASE[stage] * RaceConfig.PERIOD[stage] / RaceConfig.HZ / 8
-				view.present(r, main.course, 1.0/60, 0, false)
+				view.present(r, main.course, 1.0/60, 0)
 				for wheel in view.wheels:
 					synced = synced and is_equal_approx(wheel.rotation.x, r.leg_distance / 0.34)
 				for side in 2:
@@ -261,7 +262,7 @@ func _racer_models(main: Node) -> Array:
 			var sprint := true
 			for phase in 8:
 				r.leg_distance = phase * RaceConfig.BASE[stage] * RaceConfig.PERIOD[stage] / RaceConfig.HZ / 8
-				view.present(r, main.course, 1.0/60, 0, false)
+				view.present(r, main.course, 1.0/60, 0)
 				for side in [".L", ".R"]:
 					var wrist := rig.get_bone_global_pose(rig.find_bone("Hand" + side)).origin
 					var shoulder := rig.get_bone_global_pose(rig.find_bone("UpperArm" + side)).origin

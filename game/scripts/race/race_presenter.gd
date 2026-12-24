@@ -16,12 +16,14 @@ const WHEEL_RADIUS := 0.340
 @onready var crank: Node3D = $Body/Bicycle/RoadBike/Crankset
 @onready var pedals: Array[Node3D] = [crank.get_node("PedalLeft"), crank.get_node("PedalRight")]
 
+@onready var vfx := $VFX
 var stage := -1
 var previous_lane := 0.0
 var lane_adjustment := 0.0
 var lean := 0.0
 
 func setup(id: int) -> void:
+	vfx.setup(id == 0)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var kit := Color(COLORS[id])
 	var colors := {"TriSuit_Primary": kit, "SwimCap": kit, "AeroHelmet": kit,
@@ -34,10 +36,12 @@ func setup(id: int) -> void:
 				material.albedo_color = colors[source.resource_name]
 				mesh.set_surface_override_material(i, material)
 
-func present(r: RacerState, course: CoastalCourse, delta: float, lane: float, drafting: bool) -> void:
+func present(r: RacerState, course: CoastalCourse, delta: float, lane: float,
+		leader: RacerState = null, effects := true) -> void:
 	var blend := 1.0 - exp(-10.0 * delta) if delta > 0 else 1.0
 	lane_adjustment = lerpf(lane_adjustment, lane - r.lateral_offset, blend)
 	transform = course.sample(r.progress_m, r.lateral_offset + lane_adjustment).transform
+	var phase := 0.0
 	var bike := r.stage == S.BIKE
 	var swim := r.stage == S.SWIM
 	var moving := r.speed_mps > 0
@@ -72,6 +76,7 @@ func present(r: RacerState, course: CoastalCourse, delta: float, lane: float, dr
 		if stage == S.RUN:
 			seconds += 0.25 * duration # Start on the planted left foot.
 		var time := fmod(seconds, duration)
+		phase = time / duration
 		player.seek(time, true)
 		if bike:
 			# Imported +Z forward means rolling about local +X.
@@ -82,15 +87,7 @@ func present(r: RacerState, course: CoastalCourse, delta: float, lane: float, dr
 			for pedal in pedals:
 				pedal.rotation.x = -angle
 
-	$Wake.visible = moving and (swim or drafting or r.boost_ticks > 0 or r.kick_active)
-	if $Wake.visible:
-		var wave := sin(PI * r.stage_ticks / RaceConfig.PERIOD[S.SWIM])
-		_trail($Wake/L, -1.0, swim, wave)
-		_trail($Wake/R, 1.0, swim, wave)
-
-func _trail(trail: MeshInstance3D, side: float, swim: bool, wave: float) -> void:
-	var start := Vector3(side * 0.21, 0.06, 0.65)
-	var end := Vector3(side * 0.65, 0.06, 1.55 + 0.18 * wave * side if swim else 4.0)
-	var axis := end - start
-	trail.position = (start + end) * 0.5
-	trail.basis = Basis.looking_at(axis).scaled_local(Vector3(0.055, 0.055, axis.length()))
+	if not effects:
+		vfx.reset()
+	elif r.id >= 0:
+		vfx.present(r, phase, leader, delta)

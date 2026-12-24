@@ -103,7 +103,7 @@ Capture combined output until Godot exits. The verifier's JSON report can omit e
 
 ```sh
 godot --headless --verbose --path game res://tests/test_runner.tscn >headless.log 2>&1
-python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 183
+python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expected 228
 ```
 
 ### Personal-best playback
@@ -111,3 +111,11 @@ python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expecte
 At eligible race start GameState snapshots the validated v2 rows into a Ghost instance. Its reference_ticks(stage, metres) returns fractional arrival ticks or −1 for an invalid query. The HUD retains its timing comparison when ghost_enabled hides the model. Results include previous_pb_splits alongside previous_pb, captured before saving an improvement.
 
 Main owns one PBGhost racer scene outside Racers during playback. The view uses two local translucent materials, no shadows or wake, and manual animation seeking. It skips posing at gaps of 180 m or more and hides at the recorded finish. Pause stops presentation. Restart, menu and results free the view. Preview attempts never write a record.
+
+### Race effects
+
+Main reads the locked rider from `draft_target_id` separately from the HUD's nearest candidate. The player presenter verifies the current bike gap and lateral separation before drawing wind. `Main.vfx_enabled` switches presentation for replay comparisons. The player view exposes `vfx.kick_intensity` in [0, 1] for the HUD, peaking on each foot plant and returning to zero outside an active kick.
+
+Each athlete reuses ten meshes for hand entries at SwimStroke phases 0 and 0.5 and foot plants at RunSprint phases 0.25 and 0.75. The player owns twenty wind segments and 96 confetti pieces. The course owns 32 current markers and the camera owns 24 peripheral streaks. Bike FOV eases from 61° to 64.25° downhill or 66° during Slingshot. The effects share the presentation pause gate. Only the Run to Finish crossing starts the results burst, which advances on presentation time after the race clock stops.
+
+The full hierarchy with six racers, a mounted ghost, scenery, hidden gear and all pools totals 149,318 triangles. The VFX regression suite counts this upper bound and compares every racer snapshot, medal, clock and trace across identical inputs with effects off and on.

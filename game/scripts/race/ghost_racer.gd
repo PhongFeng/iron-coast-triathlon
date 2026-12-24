@@ -83,4 +83,4 @@ func present(view: Node3D, course: CoastalCourse, ticks: int, player_m: float) -
 	view.visible = pose.stage != S.FINISH and absf(pose.progress_m - player_m) < CULL_METRES
 	if view.visible:
 		# Seek the authored clips and wheels directly. No wall-clock lean or wake.
-		view.present(pose, course, 0.0, pose.lateral_offset, false)
+		view.present(pose, course, 0.0, pose.lateral_offset)

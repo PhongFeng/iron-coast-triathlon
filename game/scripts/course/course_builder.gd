@@ -97,12 +97,12 @@ func _flush() -> void:
 	var marking := PlaneMesh.new()
 	marking.size = Vector2.ONE
 	var shapes := {"Box": BoxMesh.new(), "Paint": marking}
-	for kind in ["Post", "Cone", "Rock"]:
+	for kind in ["Post", "Cone"]:
 		var mesh := CylinderMesh.new()
 		mesh.radial_segments = 7
 		mesh.rings = 0
 		mesh.height = 1
-		mesh.top_radius = {"Post": 0.5, "Cone": 0.0, "Rock": 0.33}[kind]
+		mesh.top_radius = {"Post": 0.5, "Cone": 0.0}[kind]
 		shapes[kind] = mesh
 	for key in batches:
 		var items: Array = batches[key]
@@ -152,78 +152,76 @@ func _strip(label: String, a: int, b: int, left: float, right: float, height: fl
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_mesh(label, mesh, color, glow)
 
-# Continuous smooth-shaded coastal bluff ridge with stratified Mediterranean limestone & scrub vertex colors.
-func _bluff(label: String, a: int, b: int, side: float, base_x: float,
-		width: float, peak_h: float, step := 20) -> void:
-	var stations := PackedFloat32Array()
-	var m := float(a)
-	while m < float(b):
-		stations.append(m)
-		m += float(step)
-	stations.append(float(b))
-
-	var rows := stations.size()
-	var cols := 5
-	var grid: Array[Array] = []
-	var cols_rgb: Array[Array] = []
-	var strata: Array[Color] = [
-		Color("#e4c796"), # warm sand apron
-		Color("#d6b482"), # sun-baked limestone lower wall
-		Color("#c49669"), # terracotta ochre mid-cliff strata
-		Color("#7d9b54"), # olive-sage coastal macchia crest
-		Color("#5a7c45"), # deep Mediterranean hillside backslope
-	]
-	for r in rows:
-		var sm: float = stations[r]
-		var end_taper := clampf(minf(sm - float(a), float(b) - sm) / 48.0, 0.0, 1.0)
-		end_taper = end_taper * end_taper * (3.0 - 2.0 * end_taper)
-		var ridge := peak_h * (0.68 + 0.32 * sin(sm * 0.043) + 0.16 * cos(sm * 0.107)) * end_taper
-		var jitter_x := 2.4 * sin(sm * 0.071 + side)
-		var row_pts: Array[Vector3] = []
-		var row_col: Array[Color] = []
-		var prof_x: PackedFloat32Array = PackedFloat32Array([0.0, 0.18, 0.44, 0.72, 1.0])
-		var prof_y: PackedFloat32Array = PackedFloat32Array([-0.35, 0.44, 0.88, 1.0, 0.22])
-		for c in cols:
-			var lat: float = side * (base_x + jitter_x + prof_x[c] * width)
-			var elev: float = -0.35 if c == 0 else maxf(-0.2, ridge * prof_y[c] + 0.8 * sin(sm * 0.13 + c * 1.4) * end_taper)
-			row_pts.append(_frame(sm, lat, elev).origin)
-			var shade := 0.94 + 0.06 * sin(sm * 0.09 + c)
-			row_col.append(strata[c] * Color(shade, shade, shade, 1.0))
-		grid.append(row_pts)
-		cols_rgb.append(row_col)
-
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+# Rows run down-course, columns climb away from the water. Reverse the
+# western winding so both slopes face the racers and share normals at seams.
+func _terrain(label: String, st: SurfaceTool, rows: int, cols: int, side: float) -> void:
 	for r in rows - 1:
 		for c in cols - 1:
-			var p00: Vector3 = grid[r][c]
-			var p10: Vector3 = grid[r + 1][c]
-			var p01: Vector3 = grid[r][c + 1]
-			var p11: Vector3 = grid[r + 1][c + 1]
-			var c00: Color = cols_rgb[r][c]
-			var c10: Color = cols_rgb[r + 1][c]
-			var c01: Color = cols_rgb[r][c + 1]
-			var c11: Color = cols_rgb[r + 1][c + 1]
-			if side > 0.0:
-				st.set_color(c00); st.add_vertex(p00)
-				st.set_color(c01); st.add_vertex(p01)
-				st.set_color(c10); st.add_vertex(p10)
-				st.set_color(c10); st.add_vertex(p10)
-				st.set_color(c01); st.add_vertex(p01)
-				st.set_color(c11); st.add_vertex(p11)
-			else:
-				st.set_color(c00); st.add_vertex(p00)
-				st.set_color(c10); st.add_vertex(p10)
-				st.set_color(c01); st.add_vertex(p01)
-				st.set_color(c10); st.add_vertex(p10)
-				st.set_color(c11); st.add_vertex(p11)
-				st.set_color(c01); st.add_vertex(p01)
+			var i := r * cols + c
+			var a := i + cols if side > 0 else i + 1
+			var b := i + 1 if side > 0 else i + cols
+			for index in [i, a, b, b, a, i + cols + 1]:
+				st.add_index(index)
 	st.generate_normals()
 	var node := MeshInstance3D.new()
 	node.name = label
 	node.mesh = st.commit()
-	node.material_override = _vertex_material(0.94)
-	path.add_child(node, true)
+	var rock := _vertex_material(0.96)
+	rock.albedo_color = Color("#888888")
+	rock.cull_mode = BaseMaterial3D.CULL_DISABLED
+	node.material_override = rock
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	path.add_child(node)
+
+func _bluff(label: String, a: int, b: int, base_x: float, width: float, peak_h: float) -> void:
+	var segments := ceili((b - a) / 12.0)
+	var apron := [0.0, 0.14, 0.23, 0.27, 0.32, 0.42, 0.55, 0.73, 1.0]
+	var height := [0.0, 0.16, 0.43, 0.49, 0.73, 0.86, 0.96, 1.0, 0.18]
+	var strata := [
+		Color("#dabe86"), Color("#cfa575"), Color("#eed3a3"),
+		Color("#b87b4d"), Color("#efd9ae"), Color("#cdb88a"),
+		Color("#879348"), Color("#47683e"), Color("#304f38")
+	]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in segments + 1:
+		var m := lerpf(a, b, float(r) / segments)
+		var frame := _frame(m)
+		var taper := smoothstep(0.0, 48.0, minf(m - a, b - m))
+		var ridge := peak_h * (0.76 + 0.29 * sin(m * 0.043) + 0.14 * cos(m * 0.107))
+		var fold := sin(m * 0.071) + 0.42 * cos(m * 0.19)
+		for c in apron.size():
+			var x: float = base_x + width * apron[c] + 2.1 * fold + 0.55 * sin(m * 0.12 + c)
+			var y: float = ridge * height[c] + 0.55 * sin(m * 0.13 + c * 0.45)
+			var shade := 0.12 * smoothstep(0.15, 1.4, fold) + 0.04 * sin(m * 0.18 + c)
+			st.set_color(strata[c].darkened(shade))
+			st.add_vertex(frame * Vector3(x, -0.65 if c == 0 else y * taper - 0.35, 0))
+	_terrain(label, st, segments + 1, apron.size(), 1.0)
+
+# Separate world-space ridges give parallax as the route swings across the bay.
+func _mountain_range(label: String, side: float, mist: bool, phase: float) -> void:
+	var segments := 60 if mist else 76
+	var heights := [0.0, 0.53, 1.0] if mist else [0.0, 0.28, 0.69, 1.0]
+	var tones := [Color("#7899ac"), Color("#839eb2"), Color("#aabac4")] if mist else [
+		Color("#416967"), Color("#547969"), Color("#677f77"), Color("#938e80")
+	]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in segments + 1:
+		var m := lerpf(-200, 2940, float(r) / segments)
+		var t := m * 0.011 + phase
+		var shoulder := sin(t + 0.55 * sin(t * 1.7))
+		var spine := 0.65 + 0.26 * shoulder + 0.14 * cos(t * 2.43) + 0.07 * sin(t * 5.3)
+		var summit := spine * (187.0 if mist else 92.0)
+		var coast := (525.0 if mist else 245.0) + 35.0 * sin(t * 0.72)
+		for c in heights.size():
+			var h: float = heights[c]
+			var spur := sin(t * 1.87 + h * 2.2) + 0.4 * cos(t * 4.7 + h)
+			var x := coast + h * 155.0 + 26.0 * spur
+			var y := summit * h + 12.0 * spur * sin(h * PI)
+			st.set_color(tones[c].darkened((0.035 if mist else 0.09) * spur))
+			st.add_vertex(Vector3(side * x, y - 3.0, -m))
+	_terrain(label, st, segments + 1, heights.size(), side)
 
 # Sculpted limestone island outcrop for coastal lighthouses (smooth normals, low tris).
 func _outcrop(label: String, center: Transform3D, rx: float, rz: float, h: float) -> void:
@@ -308,13 +306,10 @@ func _bay() -> void:
 				for arm in [-1, 1]:
 					_beam(_frame(m, x, 0.055).origin,
 						_frame(m + (-1 if assist else 1), x + arm * 0.48, 0.055).origin, 0.095, color)
-	# Distant sunlit coastal headland silhouettes framing the horizon
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 421
-	for m in range(120, 2200, 180):
-		for side in [-1, 1]:
-			var t := Transform3D(Basis.IDENTITY, Vector3(side * rng.randf_range(350, 470), -9, -m))
-			_prop(t, Vector3(280, rng.randf_range(44, 128), 260), Color("#63949c"), "Rock")
+	_mountain_range("WesternPeninsula", -1.0, false, 1.3)
+	_mountain_range("EasternSierra", 1.0, false, 4.7)
+	_mountain_range("MistPeaksWest", -1.0, true, 3.2)
+	_mountain_range("MistPeaksEast", 1.0, true, 0.2)
 
 func _road() -> void:
 	_strip("Beach", 300, 600, -30, 45, -0.06, SAND)
@@ -328,10 +323,10 @@ func _road() -> void:
 			_prop(_frame(m, x, 0.42), Vector3(0.14, 0.84, 0.14), NAVY)
 			_beam(_frame(m, x, 0.8).origin, _frame(m+10, x, 0.8).origin, 0.18, WHITE)
 	# Continuous sculpted Mediterranean coastal limestone bluffs (replaces blocky stepped boxes)
-	_bluff("BluffBayHeadland", 40, 285, 1.0, 28.0, 32.0, 13.5, 25)
-	_bluff("BluffRoadSouth", 315, 585, 1.0, 13.5, 36.0, 15.5, 20)
-	_bluff("BluffRoadNorth", 1020, 1390, 1.0, 13.5, 36.0, 16.0, 20)
-	_bluff("BluffPromenade", 1410, 2025, 1.0, 29.0, 38.0, 14.5, 25)
+	_bluff("BluffBayHeadland", 40, 285, 28.0, 32.0, 13.5)
+	_bluff("BluffRoadSouth", 315, 585, 13.5, 36.0, 15.5)
+	_bluff("BluffRoadNorth", 1020, 1390, 13.5, 36.0, 16.0)
+	_bluff("BluffPromenade", 1410, 2025, 29.0, 38.0, 14.5)
 
 func _bridge() -> void:
 	for side in [-1, 1]:

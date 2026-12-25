@@ -4,6 +4,8 @@ The six static GLBs in the art manifest use the course sample frame. Their +Z fr
 
 Both water meshes use the opaque Compatibility shader in `game/shaders/coastal_water.gdshader`. The lagoon grid follows the route every 2 m, with finer spacing across the swim lanes. Its two swells reach a combined 23 mm above a base of −35 mm, below the current strips at +10 mm. The wider Atlantic grid carries a slower swell. Both use world coordinates for ripples, glint and foam.
 
+The builder samples four limestone bluffs at 10–12 m intervals with nine vertices per cross section. WesternPeninsula and EasternSierra frame the route in world space. MistPeaksWest and MistPeaksEast sit farther offshore and inland. All eight indexed surfaces share a vertex-color material and are built once when the course loads.
+
 ## Review evidence
 
 Godot 4.8 native Compatibility captures compare the checkout before the course changes with the updated view. Each pair shows the baseline on the left and the new course on the right. The camera snaps to the player at the same simulated station in both runs.
@@ -20,4 +22,4 @@ Godot 4.8 native Compatibility captures compare the checkout before the course c
 
 The current arrows, suit colors, numbered racks and transition prompts remain distinct. The HUD partly covers the arch lettering on the final approach, as in the baseline. The checkered uprights and line remain visible. Repeated captures at 90 m with simulation held still showed water motion at both resolutions.
 
-The recursive tests count 65,310 course triangles and 136,494 total with all six racers, including inactive gear, bicycles and wakes. Run `smitharness-tool godot-verify --repo .` after changing prop density or tessellation.
+The recursive tests count 65,726 course triangles and 137,766 with all six racers, including inactive gear, bicycles and wakes. The ghost and all VFX pools bring the total to 149,606. Run `smitharness-tool godot-verify --repo .` after changing prop density or tessellation.

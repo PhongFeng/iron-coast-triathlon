@@ -64,11 +64,87 @@ func run() -> Array:
 		valid = mat != null and mat.shader == load("res://shaders/coastal_water.gdshader")
 		valid = valid and mat.get_shader_parameter("lagoon") == (water == "Lagoon")
 		results.append({"name": "water_" + water, "passed": valid and triangles(surface) > 1000})
+	_check_terrain(course, results)
 	var triangles := triangles(course)
 	print("Course triangles (all sectors): ", triangles)
 	results.append({"name": "course_scenery_budget", "passed": triangles > 0 and triangles <= 66000})
 	preview.free()
 	return results
+
+func _check_terrain(course: Node, results: Array) -> void:
+	var spans := {"BluffBayHeadland": Vector2(40, 285), "BluffRoadSouth": Vector2(315, 585),
+		"BluffRoadNorth": Vector2(1020, 1390), "BluffPromenade": Vector2(1410, 2025)}
+	for label in spans:
+		var bluff := course.get_node_or_null(label) as MeshInstance3D
+		var valid := _valid_surface(bluff)
+		if valid:
+			var span: Vector2 = spans[label]
+			var points: PackedVector3Array = bluff.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var segments := points.size() / 9 - 1
+			var spacing := (span.y - span.x) / maxi(1, segments)
+			valid = points.size() % 9 == 0 and spacing >= 10 and spacing <= 12 \
+				and triangles(bluff) == segments * 16 and bluff.mesh.get_aabb().size.y > 10
+			# Check the actual cross sections independently of SurfaceTool index order.
+			for row in segments + 1:
+				var m := span.x + row * spacing
+				var frame: Transform3D = course.sample(m).transform
+				var count := 0
+				for p in points:
+					var local_z := frame.basis.z.dot(p - frame.origin)
+					if absf(local_z + maxf(0, m - Features.FINISH)) < 0.01:
+						count += 1
+				valid = valid and count == 9
+		results.append({"name": "strata_" + label, "passed": valid})
+
+	for pair in [["WesternPeninsula", "MistPeaksWest", -1], ["EasternSierra", "MistPeaksEast", 1]]:
+		var near := course.get_node_or_null(pair[0]) as MeshInstance3D
+		var far := course.get_node_or_null(pair[1]) as MeshInstance3D
+		var valid := _ridge_profile(near, pair[2]) and _ridge_profile(far, pair[2])
+		if valid:
+			var mid := near.mesh.get_aabb()
+			var mist := far.mesh.get_aabb()
+			valid = absf(mist.get_center().x) > absf(mid.get_center().x) + 200
+		results.append({"name": "mountains_" + pair[0], "passed": valid})
+
+	var clear := true
+	for node: MultiMeshInstance3D in course.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm := node.multimesh
+		if mm.mesh is CylinderMesh:
+			for i in mm.instance_count:
+				var bounds := mm.get_instance_transform(i) * mm.mesh.get_aabb()
+				clear = clear and maxf(bounds.size.x, bounds.size.z) < 100
+	results.append({"name": "no_cylinder_horizon", "passed": clear})
+
+func _valid_surface(node: MeshInstance3D) -> bool:
+	if not node or not node.mesh is ArrayMesh or node.mesh.get_surface_count() != 1:
+		return false
+	var mat := node.get_active_material(0) as StandardMaterial3D
+	if not mat or not mat.vertex_color_use_as_albedo:
+		return false
+	var arrays := node.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals = arrays[Mesh.ARRAY_NORMAL]
+	var colors = arrays[Mesh.ARRAY_COLOR]
+	if not normals or not colors or normals.size() != points.size() or colors.size() != points.size():
+		return false
+	var palette := {}
+	for i in points.size():
+		if not points[i].is_finite() or not normals[i].is_normalized():
+			return false
+		palette[colors[i]] = true
+	return palette.size() >= 9 and node.mesh.surface_get_array_index_len(0) > points.size()
+
+func _ridge_profile(node: MeshInstance3D, side: int) -> bool:
+	if not _valid_surface(node):
+		return false
+	# Compare summit heights at each station, excluding the slope down to sea level.
+	var peaks := {}
+	for point: Vector3 in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if point.x * side < 100:
+			return false
+		peaks[point.z] = maxf(point.y, peaks.get(point.z, -INF))
+	var heights := peaks.values()
+	return heights.size() >= 30 and heights.max() - heights.min() > 40
 
 # Count all sectors, gear and bikes even when hidden by stage or distance.
 static func triangles(node: Node) -> int:

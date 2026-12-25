@@ -1,0 +1,2541 @@
+{
+  "overall_score": 100.0,
+  "passed": true,
+  "dimensions": {
+    "godot_3d": {
+      "score": 25.0,
+      "max": 25,
+      "detail": {
+        "passed": true,
+        "import_ok": true,
+        "tests_ok": true,
+        "test_details": {
+          "cases": [
+            {
+              "name": "autoloads_ready",
+              "passed": true
+            },
+            {
+              "name": "main_scene_load",
+              "passed": true
+            },
+            {
+              "name": "webgl_compatibility_renderer",
+              "passed": true
+            },
+            {
+              "name": "T1_lock_132",
+              "passed": true
+            },
+            {
+              "name": "T1_grades_Perfect",
+              "passed": true
+            },
+            {
+              "name": "T1_launch_132",
+              "passed": true
+            },
+            {
+              "name": "T1_lock_330",
+              "passed": true
+            },
+            {
+              "name": "T1_grades_Miss",
+              "passed": true
+            },
+            {
+              "name": "T1_launch_330",
+              "passed": true
+            },
+            {
+              "name": "T1_perfect_saves_198_ticks",
+              "passed": true
+            },
+            {
+              "name": "T2_lock_132",
+              "passed": true
+            },
+            {
+              "name": "T2_grades_Perfect",
+              "passed": true
+            },
+            {
+              "name": "T2_launch_132",
+              "passed": true
+            },
+            {
+              "name": "T2_lock_330",
+              "passed": true
+            },
+            {
+              "name": "T2_grades_Miss",
+              "passed": true
+            },
+            {
+              "name": "T2_launch_330",
+              "passed": true
+            },
+            {
+              "name": "T2_perfect_saves_198_ticks",
+              "passed": true
+            },
+            {
+              "name": "window_-13",
+              "passed": true
+            },
+            {
+              "name": "window_-12",
+              "passed": true
+            },
+            {
+              "name": "window_-6",
+              "passed": true
+            },
+            {
+              "name": "window_-5",
+              "passed": true
+            },
+            {
+              "name": "window_5",
+              "passed": true
+            },
+            {
+              "name": "window_6",
+              "passed": true
+            },
+            {
+              "name": "window_12",
+              "passed": true
+            },
+            {
+              "name": "window_13",
+              "passed": true
+            },
+            {
+              "name": "first_edge_consumes_beat",
+              "passed": true
+            },
+            {
+              "name": "rhythm_and_spam_Swim",
+              "passed": true
+            },
+            {
+              "name": "rhythm_and_spam_Bike",
+              "passed": true
+            },
+            {
+              "name": "rhythm_and_spam_Run",
+              "passed": true
+            },
+            {
+              "name": "current",
+              "passed": true
+            },
+            {
+              "name": "slope",
+              "passed": true
+            },
+            {
+              "name": "countdown_excluded",
+              "passed": true
+            },
+            {
+              "name": "pause_freezes",
+              "passed": true
+            },
+            {
+              "name": "tie_by_id",
+              "passed": true
+            },
+            {
+              "name": "hr_rise",
+              "passed": true
+            },
+            {
+              "name": "transition_recovery",
+              "passed": true
+            },
+            {
+              "name": "zones",
+              "passed": true
+            },
+            {
+              "name": "draft_saves_45_percent",
+              "passed": true
+            },
+            {
+              "name": "draft_[1.5, 1.0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[9.5, -1.0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[1.49, 0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[9.51, 0]",
+              "passed": true
+            },
+            {
+              "name": "draft_[5, 1.01]",
+              "passed": true
+            },
+            {
+              "name": "charge",
+              "passed": true
+            },
+            {
+              "name": "alignment_loss",
+              "passed": true
+            },
+            {
+              "name": "slingshot",
+              "passed": true
+            },
+            {
+              "name": "slingshot_speed",
+              "passed": true
+            },
+            {
+              "name": "cooldown",
+              "passed": true
+            },
+            {
+              "name": "aid_550_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_550_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "aid_1080_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_1080_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "aid_1580_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_1580_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "aid_1810_offset_0.75",
+              "passed": true
+            },
+            {
+              "name": "aid_1810_offset_0.76",
+              "passed": true
+            },
+            {
+              "name": "kick_requires_30_stamina",
+              "passed": true
+            },
+            {
+              "name": "early_kick",
+              "passed": true
+            },
+            {
+              "name": "kick_1800",
+              "passed": true
+            },
+            {
+              "name": "exhaustion",
+              "passed": true
+            },
+            {
+              "name": "six_second_bonk",
+              "passed": true
+            },
+            {
+              "name": "recovered",
+              "passed": true
+            },
+            {
+              "name": "spent_kick_stays_spent",
+              "passed": true
+            },
+            {
+              "name": "single_use_gel",
+              "passed": true
+            },
+            {
+              "name": "deterministic_six_finishers",
+              "passed": true
+            },
+            {
+              "name": "five_rivals",
+              "passed": true
+            },
+            {
+              "name": "profile_Strong Swimmer",
+              "passed": true
+            },
+            {
+              "name": "profile_Aero Cyclist",
+              "passed": true
+            },
+            {
+              "name": "profile_Marathon Closer",
+              "passed": true
+            },
+            {
+              "name": "profile_Balanced Pro",
+              "passed": true
+            },
+            {
+              "name": "profile_Tactical Pacer",
+              "passed": true
+            },
+            {
+              "name": "ranking_by_finish_time",
+              "passed": true
+            },
+            {
+              "name": "v2_clock_and_pb",
+              "passed": true
+            },
+            {
+              "name": "baseline_result",
+              "passed": true
+            },
+            {
+              "name": "clean_result",
+              "passed": true
+            },
+            {
+              "name": "optimized_result",
+              "passed": true
+            },
+            {
+              "name": "baseline_splits",
+              "passed": true
+            },
+            {
+              "name": "clean_splits",
+              "passed": true
+            },
+            {
+              "name": "optimized_splits",
+              "passed": true
+            },
+            {
+              "name": "stage_order_and_clock",
+              "passed": true
+            },
+            {
+              "name": "course_boundaries",
+              "passed": true
+            },
+            {
+              "name": "split_total_Bronze",
+              "passed": true
+            },
+            {
+              "name": "split_total_Silver",
+              "passed": true
+            },
+            {
+              "name": "split_total_Gold",
+              "passed": true
+            },
+            {
+              "name": "optimized_bands",
+              "passed": true
+            },
+            {
+              "name": "field_competition",
+              "passed": true
+            },
+            {
+              "name": "reserves",
+              "passed": true
+            },
+            {
+              "name": "medal_order",
+              "passed": true
+            },
+            {
+              "name": "medal_cutoffs",
+              "passed": true
+            },
+            {
+              "name": "finish_tick_11400",
+              "passed": true
+            },
+            {
+              "name": "finish_tick_11401",
+              "passed": true
+            },
+            {
+              "name": "finish_tick_12300",
+              "passed": true
+            },
+            {
+              "name": "finish_tick_12301",
+              "passed": true
+            },
+            {
+              "name": "finish_tick_13200",
+              "passed": true
+            },
+            {
+              "name": "finish_tick_13201",
+              "passed": true
+            },
+            {
+              "name": "legacy_preferences",
+              "passed": true
+            },
+            {
+              "name": "legacy_isolated",
+              "passed": true
+            },
+            {
+              "name": "autoload_pause",
+              "passed": true
+            },
+            {
+              "name": "first_pb",
+              "passed": true
+            },
+            {
+              "name": "ineligible_and_equal",
+              "passed": true
+            },
+            {
+              "name": "faster_only",
+              "passed": true
+            },
+            {
+              "name": "pb_round_trip",
+              "passed": true
+            },
+            {
+              "name": "v2_preserves_v1",
+              "passed": true
+            },
+            {
+              "name": "reject_v2_iron_coast_v1",
+              "passed": true
+            },
+            {
+              "name": "reject_v1_iron_coast_v2",
+              "passed": true
+            },
+            {
+              "name": "invalid_trace",
+              "passed": true
+            },
+            {
+              "name": "invalid_pb",
+              "passed": true
+            },
+            {
+              "name": "i18n_keys",
+              "passed": true
+            },
+            {
+              "name": "i18n_formats []",
+              "passed": true
+            },
+            {
+              "name": "i18n_tags",
+              "passed": true
+            },
+            {
+              "name": "i18n_rival.1",
+              "passed": true
+            },
+            {
+              "name": "i18n_rival.2",
+              "passed": true
+            },
+            {
+              "name": "i18n_rival.3",
+              "passed": true
+            },
+            {
+              "name": "i18n_rival.4",
+              "passed": true
+            },
+            {
+              "name": "i18n_rival.5",
+              "passed": true
+            },
+            {
+              "name": "i18n_Swim",
+              "passed": true
+            },
+            {
+              "name": "i18n_T1",
+              "passed": true
+            },
+            {
+              "name": "i18n_Bike",
+              "passed": true
+            },
+            {
+              "name": "i18n_T2",
+              "passed": true
+            },
+            {
+              "name": "i18n_Run",
+              "passed": true
+            },
+            {
+              "name": "i18n_Finish",
+              "passed": true
+            },
+            {
+              "name": "i18n_saved",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_<null>",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_1",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_false",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_[]",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_{  }",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_zh_CN",
+              "passed": true
+            },
+            {
+              "name": "i18n_default_fr",
+              "passed": true
+            },
+            {
+              "name": "i18n_fixture",
+              "passed": true
+            },
+            {
+              "name": "i18n_malformed_save",
+              "passed": true
+            },
+            {
+              "name": "i18n_ordinal",
+              "passed": true
+            },
+            {
+              "name": "i18n_invalid",
+              "passed": true
+            },
+            {
+              "name": "i18n_switch",
+              "passed": true
+            },
+            {
+              "name": "i18n_payload",
+              "passed": true
+            },
+            {
+              "name": "i18n_reload",
+              "passed": true
+            },
+            {
+              "name": "i18n_persist_1",
+              "passed": true
+            },
+            {
+              "name": "i18n_persist_2",
+              "passed": true
+            },
+            {
+              "name": "i18n_persist_3",
+              "passed": true
+            },
+            {
+              "name": "i18n_persist_4",
+              "passed": true
+            },
+            {
+              "name": "i18n_one_event_per_switch",
+              "passed": true
+            },
+            {
+              "name": "i18n_font",
+              "passed": true
+            },
+            {
+              "name": "i18n_glyphs ",
+              "passed": true
+            },
+            {
+              "name": "course_frames_and_bounds",
+              "passed": true
+            },
+            {
+              "name": "course_arc_length",
+              "passed": true
+            },
+            {
+              "name": "course_transitions",
+              "passed": true
+            },
+            {
+              "name": "course_bridge",
+              "passed": true
+            },
+            {
+              "name": "course_currents_and_aid_markers",
+              "passed": true
+            },
+            {
+              "name": "course_landmarks",
+              "passed": true
+            },
+            {
+              "name": "water_Atlantic",
+              "passed": true
+            },
+            {
+              "name": "water_Lagoon",
+              "passed": true
+            },
+            {
+              "name": "strata_BluffBayHeadland",
+              "passed": true
+            },
+            {
+              "name": "strata_BluffRoadSouth",
+              "passed": true
+            },
+            {
+              "name": "strata_BluffRoadNorth",
+              "passed": true
+            },
+            {
+              "name": "strata_BluffPromenade",
+              "passed": true
+            },
+            {
+              "name": "mountains_WesternPeninsula",
+              "passed": true
+            },
+            {
+              "name": "mountains_EasternSierra",
+              "passed": true
+            },
+            {
+              "name": "no_cylinder_horizon",
+              "passed": true
+            },
+            {
+              "name": "course_scenery_budget",
+              "passed": true
+            },
+            {
+              "name": "audio_web_settings",
+              "passed": true
+            },
+            {
+              "name": "audio_web_sample",
+              "passed": true
+            },
+            {
+              "name": "audio_native_default",
+              "passed": true
+            },
+            {
+              "name": "audio_player_playback",
+              "passed": true
+            },
+            {
+              "name": "audio_configured_bgm",
+              "passed": true
+            },
+            {
+              "name": "audio_configured_sfx",
+              "passed": true
+            },
+            {
+              "name": "audio_bus_mutes",
+              "passed": true
+            },
+            {
+              "name": "audio_independent_bgm",
+              "passed": true
+            },
+            {
+              "name": "audio_independent_sfx",
+              "passed": true
+            },
+            {
+              "name": "audio_unity_trims",
+              "passed": true
+            },
+            {
+              "name": "audio_inventory",
+              "passed": true
+            },
+            {
+              "name": "audio_bgm_swim",
+              "passed": true
+            },
+            {
+              "name": "audio_bgm_bike",
+              "passed": true
+            },
+            {
+              "name": "audio_bgm_run",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_countdown_beep",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_countdown_go",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_swim_splash",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_bike_freehub",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_footstep_run",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_aid_drink",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_transition_bell",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_draft_whoosh",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_hit_bonk",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_ui_click",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_crowd_cheer",
+              "passed": true
+            },
+            {
+              "name": "audio_wav_sfx_finish_fanfare",
+              "passed": true
+            },
+            {
+              "name": "audio_muted_start",
+              "passed": true
+            },
+            {
+              "name": "audio_paused_countdown",
+              "passed": true
+            },
+            {
+              "name": "audio_countdown_to_go",
+              "passed": true
+            },
+            {
+              "name": "audio_ignore_rivals_and_good_swim",
+              "passed": true
+            },
+            {
+              "name": "audio_swim_stroke_ticks",
+              "passed": true
+            },
+            {
+              "name": "audio_T1_duck",
+              "passed": true
+            },
+            {
+              "name": "audio_T1_start",
+              "passed": true
+            },
+            {
+              "name": "audio_T1_midpoint",
+              "passed": true
+            },
+            {
+              "name": "audio_T1_frozen",
+              "passed": true
+            },
+            {
+              "name": "audio_T1_resumed",
+              "passed": true
+            },
+            {
+              "name": "audio_single_freehub",
+              "passed": true
+            },
+            {
+              "name": "audio_sustained_edges_once",
+              "passed": true
+            },
+            {
+              "name": "audio_T2_duck",
+              "passed": true
+            },
+            {
+              "name": "audio_T2_start",
+              "passed": true
+            },
+            {
+              "name": "audio_T2_midpoint",
+              "passed": true
+            },
+            {
+              "name": "audio_T2_frozen",
+              "passed": true
+            },
+            {
+              "name": "audio_T2_resumed",
+              "passed": true
+            },
+            {
+              "name": "audio_run_step_ticks",
+              "passed": true
+            },
+            {
+              "name": "audio_single_crowd",
+              "passed": true
+            },
+            {
+              "name": "audio_controlled_cue_order",
+              "passed": true
+            },
+            {
+              "name": "audio_finish_cheer_and_fanfare",
+              "passed": true
+            },
+            {
+              "name": "audio_six_voice_steal_oldest",
+              "passed": true
+            },
+            {
+              "name": "audio_quiet_freehub",
+              "passed": true
+            },
+            {
+              "name": "audio_reused_voice_gain",
+              "passed": true
+            },
+            {
+              "name": "audio_previous_attempt_released",
+              "passed": true
+            },
+            {
+              "name": "audio_restart_mid_fade",
+              "passed": true
+            },
+            {
+              "name": "audio_menu_clears_streams",
+              "passed": true
+            },
+            {
+              "name": "audio_focus_silent",
+              "passed": true
+            },
+            {
+              "name": "audio_confirmed_start",
+              "passed": true
+            },
+            {
+              "name": "audio_title_only_click",
+              "passed": true
+            },
+            {
+              "name": "audio_one_shot_detaches",
+              "passed": true
+            },
+            {
+              "name": "audio_controlled_cue_streams",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_aid_station",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_coastal_bridge_arch",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_finish_arch",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_palm_tree",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_swim_buoy",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_transition_rack",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_coastal_lighthouse",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_palm_tree_hero",
+              "passed": true
+            },
+            {
+              "name": "coastal_pbr_coastal_villa",
+              "passed": true
+            },
+            {
+              "name": "nested_coastal_triangles",
+              "passed": true
+            },
+            {
+              "name": "organic_coastal_bluffs",
+              "passed": true
+            },
+            {
+              "name": "aces_filmic_coastal_atmosphere",
+              "passed": true
+            },
+            {
+              "name": "race_water_Atlantic",
+              "passed": true
+            },
+            {
+              "name": "race_water_Lagoon",
+              "passed": true
+            },
+            {
+              "name": "six_equipped_racer_triangles",
+              "passed": true
+            },
+            {
+              "name": "race_scene_budget",
+              "passed": true
+            },
+            {
+              "name": "six_skinned_racer_palettes",
+              "passed": true
+            },
+            {
+              "name": "model_Swim",
+              "passed": true
+            },
+            {
+              "name": "model_T1",
+              "passed": true
+            },
+            {
+              "name": "model_Bike",
+              "passed": true
+            },
+            {
+              "name": "wheel_and_pedal_contact",
+              "passed": true
+            },
+            {
+              "name": "model_T2",
+              "passed": true
+            },
+            {
+              "name": "model_Run",
+              "passed": true
+            },
+            {
+              "name": "sprint_wrists_below_shoulders",
+              "passed": true
+            },
+            {
+              "name": "model_Finish",
+              "passed": true
+            },
+            {
+              "name": "audio_loops",
+              "passed": true
+            },
+            {
+              "name": "audio_gain",
+              "passed": true
+            },
+            {
+              "name": "audio_routing",
+              "passed": true
+            },
+            {
+              "name": "start_from_menu",
+              "passed": true
+            },
+            {
+              "name": "countdown_pause_resume",
+              "passed": true
+            },
+            {
+              "name": "audio_countdown_resume",
+              "passed": true
+            },
+            {
+              "name": "duck_1",
+              "passed": true
+            },
+            {
+              "name": "fade_2",
+              "passed": true
+            },
+            {
+              "name": "duck_3",
+              "passed": true
+            },
+            {
+              "name": "fade_4",
+              "passed": true
+            },
+            {
+              "name": "input_course_chase",
+              "passed": true
+            },
+            {
+              "name": "unassisted_stage_order",
+              "passed": true
+            },
+            {
+              "name": "normal_finish",
+              "passed": true
+            },
+            {
+              "name": "audio_player_events",
+              "passed": true
+            },
+            {
+              "name": "preview_kick",
+              "passed": true
+            },
+            {
+              "name": "space_shift_draft",
+              "passed": true
+            },
+            {
+              "name": "explicit_preview_no_pb",
+              "passed": true
+            },
+            {
+              "name": "audio_preview_events",
+              "passed": true
+            },
+            {
+              "name": "eligible_restart",
+              "passed": true
+            },
+            {
+              "name": "audio_bonk_once",
+              "passed": true
+            },
+            {
+              "name": "audio_restart_paused",
+              "passed": true
+            },
+            {
+              "name": "audio_menu_silent",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_opt_in",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_style",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_MENU",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_COUNTDOWN",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_Swim",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_T1",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_Bike",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_T2",
+              "passed": true
+            },
+            {
+              "name": "athlete_marker_Run",
+              "passed": true
+            },
+            {
+              "name": "athlete_reset_0",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_0_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_gear_0_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_0_2",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_0_3",
+              "passed": true
+            },
+            {
+              "name": "athlete_gear_0_3",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_0_4",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_0_5",
+              "passed": true
+            },
+            {
+              "name": "athlete_one_shot_0",
+              "passed": true
+            },
+            {
+              "name": "athlete_reset_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_1_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_gear_1_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_1_2",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_1_3",
+              "passed": true
+            },
+            {
+              "name": "athlete_gear_1_3",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_1_4",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_1_5",
+              "passed": true
+            },
+            {
+              "name": "athlete_one_shot_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_reset_2",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_2_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_gear_2_1",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_2_2",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_2_3",
+              "passed": true
+            },
+            {
+              "name": "athlete_gear_2_3",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_2_4",
+              "passed": true
+            },
+            {
+              "name": "athlete_blend_2_5",
+              "passed": true
+            },
+            {
+              "name": "athlete_one_shot_2",
+              "passed": true
+            },
+            {
+              "name": "athlete_cadence_Swim",
+              "passed": true
+            },
+            {
+              "name": "athlete_eight_poses_Swim",
+              "passed": true
+            },
+            {
+              "name": "athlete_cadence_Bike",
+              "passed": true
+            },
+            {
+              "name": "athlete_eight_poses_Bike",
+              "passed": true
+            },
+            {
+              "name": "athlete_cadence_Run",
+              "passed": true
+            },
+            {
+              "name": "athlete_eight_poses_Run",
+              "passed": true
+            },
+            {
+              "name": "athlete_replay_standings_splits_finish_stamina_medal",
+              "passed": true
+            },
+            {
+              "name": "athlete_ghost_rewind",
+              "passed": true
+            },
+            {
+              "name": "ghost_roundtrip",
+              "passed": true
+            },
+            {
+              "name": "ghost_eligible_trace_values",
+              "passed": true
+            },
+            {
+              "name": "ghost_splash_false",
+              "passed": true
+            },
+            {
+              "name": "ghost_disabled",
+              "passed": true
+            },
+            {
+              "name": "ghost_identity",
+              "passed": true
+            },
+            {
+              "name": "ghost_close_labels",
+              "passed": true
+            },
+            {
+              "name": "ghost_paused_zh",
+              "passed": true
+            },
+            {
+              "name": "ghost_paused_en",
+              "passed": true
+            },
+            {
+              "name": "ghost_cleared_tag",
+              "passed": true
+            },
+            {
+              "name": "ghost_toggle_cleanup",
+              "passed": true
+            },
+            {
+              "name": "ghost_tag_budget",
+              "passed": true
+            },
+            {
+              "name": "ghost_ordered_boundaries",
+              "passed": true
+            },
+            {
+              "name": "ghost_exact_samples_and_hud",
+              "passed": true
+            },
+            {
+              "name": "ghost_interpolation",
+              "passed": true
+            },
+            {
+              "name": "ghost_approach_0",
+              "passed": true
+            },
+            {
+              "name": "ghost_approach_2",
+              "passed": true
+            },
+            {
+              "name": "ghost_approach_4",
+              "passed": true
+            },
+            {
+              "name": "ghost_pad_1",
+              "passed": true
+            },
+            {
+              "name": "ghost_pad_3",
+              "passed": true
+            },
+            {
+              "name": "ghost_cull",
+              "passed": true
+            },
+            {
+              "name": "ghost_bike",
+              "passed": true
+            },
+            {
+              "name": "ghost_delta_ahead",
+              "passed": true
+            },
+            {
+              "name": "ghost_preview_detaches",
+              "passed": true
+            },
+            {
+              "name": "ghost_snapshot",
+              "passed": true
+            },
+            {
+              "name": "ghost_control_release_0",
+              "passed": true
+            },
+            {
+              "name": "ghost_control_release_1",
+              "passed": true
+            },
+            {
+              "name": "ghost_control_release_2",
+              "passed": true
+            },
+            {
+              "name": "ghost_pause_restart_menu_release",
+              "passed": true
+            },
+            {
+              "name": "ghost_splash_true",
+              "passed": true
+            },
+            {
+              "name": "ghost_clips",
+              "passed": true
+            },
+            {
+              "name": "ghost_both_presentations",
+              "passed": true
+            },
+            {
+              "name": "ghost_outcome_independent",
+              "passed": true
+            },
+            {
+              "name": "ghost_abandon_and_tie",
+              "passed": true
+            },
+            {
+              "name": "ghost_pb_podium",
+              "passed": true
+            },
+            {
+              "name": "ghost_previous_splits",
+              "passed": true
+            },
+            {
+              "name": "ghost_fastest",
+              "passed": true
+            },
+            {
+              "name": "ghost_invalid_and_legacy",
+              "passed": true
+            },
+            {
+              "name": "vfx_left_entry",
+              "passed": true
+            },
+            {
+              "name": "vfx_right_entry",
+              "passed": true
+            },
+            {
+              "name": "vfx_between_strokes",
+              "passed": true
+            },
+            {
+              "name": "vfx_transition_clear",
+              "passed": true
+            },
+            {
+              "name": "vfx_candidate_only",
+              "passed": true
+            },
+            {
+              "name": "vfx_gap_1.49",
+              "passed": true
+            },
+            {
+              "name": "vfx_gap_1.5",
+              "passed": true
+            },
+            {
+              "name": "vfx_gap_9.5",
+              "passed": true
+            },
+            {
+              "name": "vfx_gap_9.51",
+              "passed": true
+            },
+            {
+              "name": "vfx_lane_loss",
+              "passed": true
+            },
+            {
+              "name": "vfx_bonk",
+              "passed": true
+            },
+            {
+              "name": "vfx_release",
+              "passed": true
+            },
+            {
+              "name": "vfx_slingshot",
+              "passed": true
+            },
+            {
+              "name": "vfx_paused",
+              "passed": true
+            },
+            {
+              "name": "vfx_boost_end",
+              "passed": true
+            },
+            {
+              "name": "vfx_descent",
+              "passed": true
+            },
+            {
+              "name": "vfx_descent_end",
+              "passed": true
+            },
+            {
+              "name": "vfx_foot_plant",
+              "passed": true
+            },
+            {
+              "name": "vfx_flight",
+              "passed": true
+            },
+            {
+              "name": "vfx_opposite_foot",
+              "passed": true
+            },
+            {
+              "name": "vfx_crossing",
+              "passed": true
+            },
+            {
+              "name": "vfx_single_burst",
+              "passed": true
+            },
+            {
+              "name": "vfx_no_repeat",
+              "passed": true
+            },
+            {
+              "name": "vfx_restart",
+              "passed": true
+            },
+            {
+              "name": "vfx_retry_lens",
+              "passed": true
+            },
+            {
+              "name": "vfx_live_lock_0",
+              "passed": true
+            },
+            {
+              "name": "vfx_wind_cleanup_0",
+              "passed": true
+            },
+            {
+              "name": "vfx_live_lock_1",
+              "passed": true
+            },
+            {
+              "name": "vfx_wind_cleanup_1",
+              "passed": true
+            },
+            {
+              "name": "vfx_live_lock_2",
+              "passed": true
+            },
+            {
+              "name": "vfx_wind_cleanup_2",
+              "passed": true
+            },
+            {
+              "name": "vfx_authoritative_replay",
+              "passed": true
+            },
+            {
+              "name": "vfx_full_budget",
+              "passed": true
+            },
+            {
+              "name": "vfx_burst_interrupted",
+              "passed": true
+            },
+            {
+              "name": "ui_title",
+              "passed": true
+            },
+            {
+              "name": "ui_countdown",
+              "passed": true
+            },
+            {
+              "name": "ui_low_and_pulse",
+              "passed": true
+            },
+            {
+              "name": "ui_recovery",
+              "passed": true
+            },
+            {
+              "name": "ui_pause",
+              "passed": true
+            },
+            {
+              "name": "ui_resume",
+              "passed": true
+            },
+            {
+              "name": "ui_t1",
+              "passed": true
+            },
+            {
+              "name": "ui_bike",
+              "passed": true
+            },
+            {
+              "name": "ui_charged",
+              "passed": true
+            },
+            {
+              "name": "ui_launch",
+              "passed": true
+            },
+            {
+              "name": "ui_t2",
+              "passed": true
+            },
+            {
+              "name": "ui_judgment",
+              "passed": true
+            },
+            {
+              "name": "ui_run",
+              "passed": true
+            },
+            {
+              "name": "ui_kick_ready",
+              "passed": true
+            },
+            {
+              "name": "ui_kick",
+              "passed": true
+            },
+            {
+              "name": "ui_preview_no_first_save",
+              "passed": true
+            },
+            {
+              "name": "ui_finish_burst",
+              "passed": true
+            },
+            {
+              "name": "ui_results",
+              "passed": true
+            },
+            {
+              "name": "ui_podium",
+              "passed": true
+            },
+            {
+              "name": "ui_splits",
+              "passed": true
+            },
+            {
+              "name": "ui_play_again",
+              "passed": true
+            },
+            {
+              "name": "ui_restart_0",
+              "passed": true
+            },
+            {
+              "name": "ui_restart_1",
+              "passed": true
+            },
+            {
+              "name": "ui_restart_2",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_title_zh_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_title_en_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_start_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_pause_zh_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_restored_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_menu_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_title_zh_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_title_en_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_start_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_pause_zh_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_restored_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_qa_menu_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_title_en_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_start_hit_title_en_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_title_en_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_start_hit_title_en_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_title_switch",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_title_zh_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_start_hit_title_zh_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_title_zh_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_start_hit_title_zh_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_countdown",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_countdown_zh_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_ribbon_countdown_zh_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_countdown_zh_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_ribbon_countdown_zh_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_paused_countdown",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_go",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_pause_zh_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_pause_zh_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_live_switch",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_pause_en_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_pause_en_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_frozen",
+              "passed": true
+            },
+            {
+              "name": "ui_slider_Master",
+              "passed": true
+            },
+            {
+              "name": "ui_slider_BGM",
+              "passed": true
+            },
+            {
+              "name": "ui_slider_SFX",
+              "passed": true
+            },
+            {
+              "name": "ui_ghost_hidden",
+              "passed": true
+            },
+            {
+              "name": "ui_paused_ghost_on_0",
+              "passed": true
+            },
+            {
+              "name": "ui_paused_ghost_off_0",
+              "passed": true
+            },
+            {
+              "name": "ui_paused_ghost_on_1",
+              "passed": true
+            },
+            {
+              "name": "ui_paused_ghost_off_1",
+              "passed": true
+            },
+            {
+              "name": "ui_paused_ghost_on_2",
+              "passed": true
+            },
+            {
+              "name": "ui_paused_ghost_off_2",
+              "passed": true
+            },
+            {
+              "name": "ui_preferences_reload",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_t1",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_transition_zh_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_ribbon_transition_zh_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_transition_zh_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_ribbon_transition_zh_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_bike",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_bike_zh_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_ribbon_bike_zh_1280",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_bike_zh_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_ribbon_bike_zh_1920",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_draft",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_slingshot",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_t2",
+              "passed": true
+            },
+            {
+              "name": "ui_qte_refresh",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_run",
+              "passed": true
+            },
+            {
+              "name": "ui_zh_results",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_results_zh_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_results_zh_1920[]",
+              "passed": true
+            },
+            {
+              "name": "ui_results_refresh",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_results_en_1280[]",
+              "passed": true
+            },
+            {
+              "name": "ui_bounds_results_en_1920[]",
+              "passed": true
+            },
+            {
+              "name": "autoload_connections_released",
+              "passed": true
+            }
+          ],
+          "passed": true,
+          "total": 471
+        },
+        "errors": []
+      }
+    },
+    "web_export": {
+      "score": 20.0,
+      "max": 20,
+      "detail": {
+        "passed": true,
+        "zip_path": "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/web-build.zip",
+        "web_dir": "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/web",
+        "bundle_mb": 12.72,
+        "file_count": 9,
+        "errors": []
+      }
+    },
+    "webgl_qa": {
+      "score": 25.0,
+      "max": 25,
+      "detail": {
+        "passed": true,
+        "load_time_ms": 4074,
+        "canvas_found": true,
+        "canvas_non_blank": true,
+        "pixel_stddev": 90.94,
+        "frame_diffs": {
+          "title->title_zh": 23.14,
+          "title->swim": 53.15,
+          "swim->water_motion": 17.36,
+          "water_motion->pause": 66.4,
+          "pause->pause_zh_settings": 14.13,
+          "pause->resumed": 61.59,
+          "resumed->back_to_title": 53.45,
+          "back_to_title->preview_swim": 53.97,
+          "preview_swim->swim_motion": 18.08,
+          "swim_motion->t1": 75.53,
+          "t1->bike": 64.25,
+          "bike->slingshot": 40.58,
+          "slingshot->t2": 65.8,
+          "t2->t2_exit": 2.88,
+          "t2_exit->run_entry": 58.49,
+          "run_entry->run": 31.31,
+          "run->run_stride": 20.08,
+          "run_stride->final_kick": 23.4,
+          "final_kick->finish_entry": 98.75,
+          "final_kick->finish": 98.78,
+          "finish->retry": 92.91
+        },
+        "script_used": "qa_script.json",
+        "console_errors": [],
+        "page_errors": [],
+        "screenshots": [
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_title.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_title_zh.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_swim.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_water_motion.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_pause.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_pause_zh_settings.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_resumed.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_back_to_title.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_preview_swim.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_swim_motion.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_t1.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_bike.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_slingshot.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_t2.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_t2_exit.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_run_entry.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_run.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_run_stride.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_final_kick.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_finish_entry.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_finish.png",
+          "/var/folders/zq/g48qv7vn5rb3fhs3_myrwc480000gn/T/sh-verify-run_195dba3c467bca48-dl3dp4ff/screenshots/web_retry.png"
+        ]
+      }
+    },
+    "blender_pbr": {
+      "score": 15.0,
+      "max": 15,
+      "count": 11,
+      "passed_count": 11,
+      "items": [
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/aid_station.glb",
+          "passed": true,
+          "triangles": 1380,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            3.5,
+            3.18,
+            2.47
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/aid_station.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/athlete_rig.glb",
+          "passed": true,
+          "triangles": 6868,
+          "meshes": 3,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": true,
+          "animations": [
+            "SwimStroke",
+            "BikePedal",
+            "RunSprint",
+            "TransitionAction",
+            "Celebrate"
+          ],
+          "bbox_size": [
+            1.0125,
+            1.89,
+            0.385
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/athlete_rig.png",
+          "animation_sheets": {
+            "BikePedal": "art/previews/athlete_rig__BikePedal_sheet.png",
+            "Celebrate": "art/previews/athlete_rig__Celebrate_sheet.png",
+            "RunSprint": "art/previews/athlete_rig__RunSprint_sheet.png",
+            "SwimStroke": "art/previews/athlete_rig__SwimStroke_sheet.png",
+            "TransitionAction": "art/previews/athlete_rig__TransitionAction_sheet.png"
+          }
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/coastal_bridge_arch.glb",
+          "passed": true,
+          "triangles": 1548,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            13.9,
+            9.1,
+            5.46
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/coastal_bridge_arch.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/coastal_lighthouse.glb",
+          "passed": true,
+          "triangles": 3752,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            6.1469,
+            14.0,
+            7.8769
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/coastal_lighthouse.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/coastal_villa.glb",
+          "passed": true,
+          "triangles": 4128,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            9.537,
+            8.0,
+            8.6081
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/coastal_villa.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/finish_arch.glb",
+          "passed": true,
+          "triangles": 512,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            10.76,
+            6.02,
+            1.83
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/finish_arch.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/palm_tree.glb",
+          "passed": true,
+          "triangles": 984,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            5.8309,
+            6.7986,
+            5.9201
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/palm_tree.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/palm_tree_hero.glb",
+          "passed": true,
+          "triangles": 2828,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            6.3469,
+            7.5,
+            6.1793
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/palm_tree_hero.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/road_bike.glb",
+          "passed": true,
+          "triangles": 4972,
+          "meshes": 7,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            0.436,
+            1.3049,
+            1.0183
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/road_bike.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/swim_buoy.glb",
+          "passed": true,
+          "triangles": 288,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            0.96,
+            1.16,
+            0.96
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/swim_buoy.png",
+          "animation_sheets": {}
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/art/exports/transition_rack.glb",
+          "passed": true,
+          "triangles": 408,
+          "meshes": 1,
+          "has_uv": true,
+          "has_pbr_material": true,
+          "has_skinning": false,
+          "animations": [],
+          "bbox_size": [
+            3.94,
+            1.07,
+            1.19
+          ],
+          "game_synced": true,
+          "issues": [],
+          "preview_png": "art/previews/transition_rack.png",
+          "animation_sheets": {}
+        }
+      ]
+    },
+    "audio_dsp": {
+      "score": 15.0,
+      "max": 15,
+      "count": 15,
+      "passed_count": 15,
+      "items": [
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/bgm_bike.ogg",
+          "passed": true,
+          "duration_sec": 14.328,
+          "sample_rate": 44100,
+          "channels": 2,
+          "rms_dbfs": -16.03,
+          "peak_dbfs": -1.97,
+          "dynamic_range_db": 14.05,
+          "spectral_centroid_hz": 3799.4,
+          "game_synced": true,
+          "preview_png": "audio/previews/bgm_bike.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/bgm_run.ogg",
+          "passed": true,
+          "duration_sec": 12.632,
+          "sample_rate": 44100,
+          "channels": 2,
+          "rms_dbfs": -16.0,
+          "peak_dbfs": -2.67,
+          "dynamic_range_db": 13.32,
+          "spectral_centroid_hz": 2942.3,
+          "game_synced": true,
+          "preview_png": "audio/previews/bgm_run.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/bgm_swim.ogg",
+          "passed": true,
+          "duration_sec": 17.143,
+          "sample_rate": 44100,
+          "channels": 2,
+          "rms_dbfs": -16.05,
+          "peak_dbfs": -1.9,
+          "dynamic_range_db": 14.15,
+          "spectral_centroid_hz": 4149.4,
+          "game_synced": true,
+          "preview_png": "audio/previews/bgm_swim.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_aid_drink.wav",
+          "passed": true,
+          "duration_sec": 0.63,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -18.04,
+          "peak_dbfs": -2.27,
+          "dynamic_range_db": 15.77,
+          "spectral_centroid_hz": 685.3,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_aid_drink.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_bike_freehub.wav",
+          "passed": true,
+          "duration_sec": 1.23,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -21.0,
+          "peak_dbfs": -8.55,
+          "dynamic_range_db": 12.45,
+          "spectral_centroid_hz": 3235.7,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_bike_freehub.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_countdown_beep.wav",
+          "passed": true,
+          "duration_sec": 0.147,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -18.0,
+          "peak_dbfs": -10.7,
+          "dynamic_range_db": 7.3,
+          "spectral_centroid_hz": 830.9,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_countdown_beep.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_countdown_go.wav",
+          "passed": true,
+          "duration_sec": 0.47,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -18.0,
+          "peak_dbfs": -11.01,
+          "dynamic_range_db": 6.99,
+          "spectral_centroid_hz": 2631.4,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_countdown_go.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_crowd_cheer.wav",
+          "passed": true,
+          "duration_sec": 4.75,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -7.7,
+          "dynamic_range_db": 12.3,
+          "spectral_centroid_hz": 1708.3,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_crowd_cheer.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_draft_whoosh.wav",
+          "passed": true,
+          "duration_sec": 1.28,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -19.0,
+          "peak_dbfs": -5.97,
+          "dynamic_range_db": 13.03,
+          "spectral_centroid_hz": 526.4,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_draft_whoosh.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_finish_fanfare.wav",
+          "passed": true,
+          "duration_sec": 2.763,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -17.0,
+          "peak_dbfs": -5.47,
+          "dynamic_range_db": 11.53,
+          "spectral_centroid_hz": 2094.8,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_finish_fanfare.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_footstep_run.wav",
+          "passed": true,
+          "duration_sec": 0.36,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -21.51,
+          "peak_dbfs": -1.84,
+          "dynamic_range_db": 19.67,
+          "spectral_centroid_hz": 2717.2,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_footstep_run.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_hit_bonk.wav",
+          "passed": true,
+          "duration_sec": 0.326,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -19.23,
+          "peak_dbfs": -1.94,
+          "dynamic_range_db": 17.29,
+          "spectral_centroid_hz": 967.5,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_hit_bonk.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_swim_splash.wav",
+          "passed": true,
+          "duration_sec": 0.63,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -21.0,
+          "peak_dbfs": -5.64,
+          "dynamic_range_db": 15.36,
+          "spectral_centroid_hz": 2017.9,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_swim_splash.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_transition_bell.wav",
+          "passed": true,
+          "duration_sec": 0.975,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -20.02,
+          "peak_dbfs": -2.26,
+          "dynamic_range_db": 17.76,
+          "spectral_centroid_hz": 1898.7,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_transition_bell.png",
+          "issues": []
+        },
+        {
+          "path": "/Users/phong/.smitharness/worktrees/iron-coast-triathlon/run_195dba3c467bca48/audio/exports/sfx_ui_click.wav",
+          "passed": true,
+          "duration_sec": 0.129,
+          "sample_rate": 44100,
+          "channels": 1,
+          "rms_dbfs": -21.38,
+          "peak_dbfs": -1.86,
+          "dynamic_range_db": 19.52,
+          "spectral_centroid_hz": 2735.1,
+          "game_synced": true,
+          "preview_png": "audio/previews/sfx_ui_click.png",
+          "issues": []
+        }
+      ]
+    }
+  },
+  "aesthetic_review": {
+    "enabled": true,
+    "skipped_reason": "",
+    "overall_score": 69.0,
+    "passed": false,
+    "summary": "The bilingual interface, distinctive race colors and detailed coastal architecture establish a readable arcade triathlon, but the repetitive water shader, barren terrain and weak swimmer contact undermine the visual experience. The animation cycles have recognizable athletic poses yet lack convincing weight transfer and equipment interaction, while the technically controlled audio relies too heavily on repetitive percussion and synthetic noise.",
+    "dimensions": {
+      "visual_world": {
+        "score": 14.0,
+        "max": 25,
+        "notes": "The lighthouse and villa show convincing masonry, roof detailing and architectural silhouettes. The live build loses much of that richness through washed-out lighting, featureless yellow beaches, smooth brown terrain bands and conspicuously repetitive water highlights. The bridge, aid station and finish arch have readable silhouettes but largely flat material responses. Swimmers appear suspended above the water."
+      },
+      "character_motion": {
+        "score": 15.0,
+        "max": 25,
+        "notes": "All five contact sheets show distinct poses and recognizable actions. RunSprint has alternating recovery and flight phases, but limited torso rotation and weak ankle articulation. SwimStroke demonstrates alternating recovery and extension, although the rigid trunk, straight-legged kick and visible running shoes undermine freestyle biomechanics. BikePedal maintains a plausible aerodynamic posture, but the isolated sheet cannot establish pedal or handlebar contact. TransitionAction consists largely of small empty-handed gestures. Celebrate communicates success clearly but lacks substantial whole-body follow-through."
+      },
+      "audio_quality": {
+        "score": 19.0,
+        "max": 25,
+        "notes": "All twelve inspected exports satisfy the requested RMS and peak limits, with measured peaks between -11.01 and -1.84 dBFS. The three music tracks maintain -16 dBFS RMS and 13.3–14.2 dB dynamic range. Their decoded endpoint discontinuities are below -42 dBFS, supporting low click risk. The fanfare has clear harmonic layering, and the footstep has useful transient contrast. Swim and bike music show repetitive broadband rhythmic patterns, while the crowd and freehub effects exhibit relatively uniform noise beds. The countdown beep is highly tonal. Spectrograms and decoded measurements support these findings, but audible loop continuity and subjective harshness remain unverified."
+      },
+      "ui_clarity": {
+        "score": 21.0,
+        "max": 25,
+        "notes": "Strong navy panels, mint selection states, readable typography and clearly differentiated bilingual controls. The inspected 1280x720 menus show no significant text clipping or label collisions. The gameplay HUD consumes considerable screen area, obscures rivals and landmarks, and compresses closely grouped racers into an ambiguous vertical stack on the progress display. The player marker remains visible through the pause panel. A 1920x1080 capture was unavailable for responsive-layout verification."
+      }
+    },
+    "defects": [
+      {
+        "discipline": "godot_dev",
+        "severity": "high",
+        "asset": "web_water_motion.png",
+        "issue": "The ocean forms conspicuous parallel blue and cyan stripes with oversized blurred highlights. Repetition dominates the middle distance and flattens the surface.",
+        "fix": "Blend independently moving normal maps at different scales and directions, introduce Fresnel-dependent reflections, attenuate distant high-frequency detail and break up specular streaks."
+      },
+      {
+        "discipline": "godot_dev",
+        "severity": "high",
+        "asset": "web_swim.png",
+        "issue": "Entire backs, legs and shoe soles remain visibly above the water, while isolated polygonal splash clusters provide little connection between athletes and the surface.",
+        "fix": "Lower swimmer roots to an anatomically appropriate waterline, apply depth-dependent underwater shading and synchronize entry splashes, kick turbulence and trailing wakes with stroke events."
+      },
+      {
+        "discipline": "godot_dev",
+        "severity": "high",
+        "asset": "web_run_stride.png",
+        "issue": "Large expanses of nearly solid yellow beach, orange roadway and dark angular mountains make the coastline look unfinished. Bright lighting washes out the villa facade.",
+        "fix": "Rebalance directional and ambient exposure, introduce terrain material variation and shoreline transitions, and distribute coastal rocks, vegetation and roadside details at multiple scales."
+      },
+      {
+        "discipline": "blender_3d",
+        "severity": "medium",
+        "asset": "coastal_bridge_arch.png",
+        "issue": "Uniform red rectangular beams and plain gray footings give the structure a construction-block appearance despite the recognizable arch silhouette.",
+        "fix": "Add restrained edge bevels, connection plates, fasteners, painted-steel roughness variation and textured concrete foundations."
+      },
+      {
+        "discipline": "blender_3d",
+        "severity": "medium",
+        "asset": "aid_station.png",
+        "issue": "The perfectly planar canopy, rectangular supports and uniformly colored table surfaces lack the material distinction visible on the lighthouse and villa.",
+        "fix": "Introduce canopy tension and seam geometry, subtle fabric texture, metallic support highlights and differentiated cup and packaging materials."
+      },
+      {
+        "discipline": "blender_3d",
+        "severity": "high",
+        "asset": "athlete_rig__SwimStroke_sheet.png",
+        "issue": "The athlete retains a cycling-style helmet and running shoes throughout freestyle. The torso stays comparatively rigid while the arms sweep through the stroke and the feet remain stiff.",
+        "fix": "Provide swim-specific equipment visibility, use a fitted swim cap and bare feet, animate shoulder-led axial roll, and introduce a hip-driven flutter kick with relaxed plantar flexion."
+      },
+      {
+        "discipline": "blender_3d",
+        "severity": "medium",
+        "asset": "athlete_rig__RunSprint_sheet.png",
+        "issue": "The side-view stride has limited visible ankle roll and torso counter-rotation. The head and upper body remain unusually upright through recovery and flight.",
+        "fix": "Refine foot strike, loaded stance, heel lift and toe-off keys. Add modest forward lean, pelvis rotation and opposing shoulder motion, then validate planted-foot stability against a ground plane."
+      },
+      {
+        "discipline": "blender_3d",
+        "severity": "medium",
+        "asset": "athlete_rig__BikePedal_sheet.png",
+        "issue": "The hands and upper body remain nearly frozen, and the missing bicycle prevents reliable assessment of crank alignment, grip placement and saddle contact.",
+        "fix": "Generate an additional contact sheet with the bicycle assembled. Constrain feet to opposing crank targets and hands to the grips, with subtle load-responsive shoulder and pelvic movement."
+      },
+      {
+        "discipline": "blender_3d",
+        "severity": "high",
+        "asset": "athlete_rig__TransitionAction_sheet.png",
+        "issue": "Small forearm movements above planted feet do not convincingly communicate wetsuit removal, helmet placement or mounting a bicycle.",
+        "fix": "Create separate transition clips with clear anticipation, weight shifts, hand-to-equipment contact and timed equipment visibility changes."
+      },
+      {
+        "discipline": "audio",
+        "severity": "medium",
+        "asset": "bgm_swim.ogg",
+        "issue": "The 4149 Hz spectral centroid and regularly repeated broadband attacks create a bright, mechanically patterned spectral profile for the swim stage.",
+        "fix": "Reduce persistent high-frequency percussion, vary accent velocity and timing, and introduce evolving lower-midrange melodic and atmospheric layers across a longer phrase."
+      },
+      {
+        "discipline": "audio",
+        "severity": "medium",
+        "asset": "bgm_bike.ogg",
+        "issue": "The spectrogram shows recurring, nearly identical transient columns throughout the 14.33-second loop, increasing repetition risk during extended cycling.",
+        "fix": "Develop a second rhythmic phrase with alternate percussion, bass movement and occasional fills while preserving seamless bar-aligned looping."
+      },
+      {
+        "discipline": "audio",
+        "severity": "medium",
+        "asset": "sfx_crowd_cheer.wav",
+        "issue": "A sustained broadband noise cloud dominates the spectrogram, with limited differentiated vocal contours or individually articulated crowd events.",
+        "fix": "Layer independently pitched and staggered vocal-formant bursts, scattered claps, whistles and changing crowd intensity envelopes."
+      }
+    ]
+  }
+}

@@ -1,8 +1,8 @@
-res://scenes/course/coastal_course.tscn::b15a2de91b8c082928172263aece9277::1798144607::res://.godot/exported/133200997/export-03c46a46f9b0adf85458ba893dc03f7d-coastal_course.scn
-res://scenes/course/course_preview.tscn::9408a9c99c714ef5a9c2dcf2ee92455d::1798144607::res://.godot/exported/133200997/export-16d4b7ab2e798e77cbdde4f5be6a9bf6-course_preview.scn
-res://scenes/race/racer.tscn::8fc0863acd94ee3c1029b87f98b48046::1798144607::res://.godot/exported/133200997/export-b9130fa81d5f4ae755c13b2735c8259b-racer.scn
-res://scenes/ui/race_ui.tscn::4466371b7c0c7a88813256978a8fa154::1798144607::res://.godot/exported/133200997/export-ca927f4cad3f00aa51eef7e7065ba25e-race_ui.scn
-res://scenes/main.tscn::72e4d9292573ba455dae031471d60989::1798144607::res://.godot/exported/133200997/export-3ad5c15c4f3250da0cc7c1af1770d85f-main.scn
-res://tests/test_runner.tscn::28c9f08ec7b9ff911b9caa61f9597393::1798144607::res://.godot/exported/133200997/export-884a8163170170000156c94cbfcdae30-test_runner.scn
-res://ui/coast_theme.tres::246edd61bc291d5cecc4fa15ce84fd7f::1798144607::res://.godot/exported/133200997/export-41b09e01e0ce2c90f29f3abaed15e75e-coast_theme.res
-res://default_bus_layout.tres::412cc3ddce696f309fc6baa6e7179074::1798144607::res://.godot/exported/133200997/export-19246414aa9fb561ced4b8dce477acec-default_bus_layout.res
+res://scenes/course/coastal_course.tscn::b15a2de91b8c082928172263aece9277::1798205134::res://.godot/exported/133200997/export-03c46a46f9b0adf85458ba893dc03f7d-coastal_course.scn
+res://scenes/course/course_preview.tscn::9408a9c99c714ef5a9c2dcf2ee92455d::1798205134::res://.godot/exported/133200997/export-16d4b7ab2e798e77cbdde4f5be6a9bf6-course_preview.scn
+res://scenes/race/racer.tscn::b298e9d1f84d61223107dcf48d38ee09::1798205134::res://.godot/exported/133200997/export-b9130fa81d5f4ae755c13b2735c8259b-racer.scn
+res://scenes/ui/race_ui.tscn::b95f22fe9c425a8a46587699e3c46e99::1798205134::res://.godot/exported/133200997/export-ca927f4cad3f00aa51eef7e7065ba25e-race_ui.scn
+res://scenes/main.tscn::72e4d9292573ba455dae031471d60989::1798205134::res://.godot/exported/133200997/export-3ad5c15c4f3250da0cc7c1af1770d85f-main.scn
+res://tests/test_runner.tscn::28c9f08ec7b9ff911b9caa61f9597393::1798205134::res://.godot/exported/133200997/export-884a8163170170000156c94cbfcdae30-test_runner.scn
+res://ui/coast_theme.tres::246edd61bc291d5cecc4fa15ce84fd7f::1798205134::res://.godot/exported/133200997/export-41b09e01e0ce2c90f29f3abaed15e75e-coast_theme.res
+res://default_bus_layout.tres::9c7bf6abf882a38213948aa44a81e78a::1798205134::res://.godot/exported/133200997/export-19246414aa9fb561ced4b8dce477acec-default_bus_layout.res

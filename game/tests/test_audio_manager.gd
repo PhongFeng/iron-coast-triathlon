@@ -12,10 +12,13 @@ const EXPECTED := {
 	"crowd_cheer": "crowd_cheer", "finish_fanfare": "finish_fanfare",
 	"ui_click": "ui_click",
 }
+const EXPECTED_DB := {
+	"swim_stroke": -6.0, "run_step": -8.0, "bike_freehub": -8.0, "crowd_cheer": -7.0,
+}
 const CUES := [
 	"countdown_beep", "countdown_beep", "countdown_beep", "race_horn",
 	"swim_stroke", "swim_perfect", "qte_hit", "bike_freehub", "bike_draft_whoosh",
-	"bike_boost", "aid_pickup", "bonk_warning", "qte_miss", "run_step",
+	"bike_boost", "aid_pickup", "bonk_warning", "qte_miss", "run_step", "run_step",
 	"crowd_cheer", "finish_fanfare",
 ]
 
@@ -37,14 +40,53 @@ func _record(cue: String) -> void:
 	heard.append(cue)
 	var voice: AudioStreamPlayer = audio._voices.back()
 	var pitch := 1.2 if cue in ["swim_perfect", "bike_boost"] else 1.0
-	var gain := -6.0 if cue in ["bike_freehub", "crowd_cheer"] else 0.0
+	var gain: float = EXPECTED_DB.get(cue, 0.0)
 	mapped = mapped and voice.playing and voice.stream == audio._effects.get(EXPECTED.get(cue, ""))
 	mapped = mapped and is_equal_approx(voice.pitch_scale, pitch) and voice.volume_db == gain
 
 func _active() -> Array:
 	return audio._voices.filter(func(v): return v.playing)
 
+func _playback_policy() -> void:
+	check("web_settings", ProjectSettings.get_setting("audio/general/default_playback_type.web") == 1
+		and ProjectSettings.get_setting("audio/driver/output_latency.web") == 60)
+	check("web_sample", audio._playback_type(true) == AudioServer.PLAYBACK_TYPE_SAMPLE)
+	check("native_default", audio._playback_type(false) == AudioServer.PLAYBACK_TYPE_DEFAULT)
+	var expected := AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") else AudioServer.PLAYBACK_TYPE_DEFAULT
+	check("player_playback", audio.get_child_count() == 8
+		and audio.get_children().all(func(player): return player.playback_type == expected))
+
+func _volumes() -> void:
+	var music := GameState.bgm_volume
+	var effects := GameState.sfx_volume
+	var bgm := AudioServer.get_bus_index("BGM")
+	var sfx := AudioServer.get_bus_index("SFX")
+	check("configured_bgm", AudioServer.is_bus_mute(bgm) == (music == 0)
+		and (music == 0 or is_equal_approx(AudioServer.get_bus_volume_db(bgm), -2.5 + linear_to_db(music))))
+	check("configured_sfx", AudioServer.is_bus_mute(sfx) == (effects == 0)
+		and (effects == 0 or is_equal_approx(AudioServer.get_bus_volume_db(sfx), -9.5 + linear_to_db(effects))))
+	audio.apply_bgm_volume(0)
+	audio.apply_sfx_volume(-1)
+	check("bus_mutes", AudioServer.is_bus_mute(bgm) and AudioServer.is_bus_mute(sfx)
+		and GameState.bgm_volume == 0 and GameState.sfx_volume == 0)
+	audio.apply_bgm_volume(0.5)
+	check("independent_bgm", not AudioServer.is_bus_mute(bgm) and AudioServer.is_bus_mute(sfx)
+		and GameState.bgm_volume == 0.5
+		and is_equal_approx(AudioServer.get_bus_volume_db(bgm), -2.5 + linear_to_db(0.5)))
+	audio.apply_sfx_volume(0.25)
+	check("independent_sfx", not AudioServer.is_bus_mute(sfx) and GameState.sfx_volume == 0.25
+		and is_equal_approx(AudioServer.get_bus_volume_db(sfx), -9.5 + linear_to_db(0.25))
+		and is_equal_approx(AudioServer.get_bus_volume_db(bgm), -2.5 + linear_to_db(0.5)))
+	audio.apply_bgm_volume(2)
+	audio.apply_sfx_volume(2)
+	check("unity_trims", GameState.bgm_volume == 1 and GameState.sfx_volume == 1
+		and AudioServer.get_bus_volume_db(bgm) == -2.5 and AudioServer.get_bus_volume_db(sfx) == -9.5)
+	audio.apply_bgm_volume(music)
+	audio.apply_sfx_volume(effects)
+
 func run() -> Array:
+	_playback_policy()
+	_volumes()
 	check("inventory", audio.MUSIC.size() == 3 and audio._effects.size() == 12)
 	for stage in BEDS:
 		var music := load("res://assets/audio/%s.ogg" % BEDS[stage]) as AudioStreamOggVorbis
@@ -77,8 +119,7 @@ func run() -> Array:
 	GameState.beat_judged.emit(S.SWIM, 1, "Good", 1)
 	check("ignore_rivals_and_good_swim", heard == CUES.slice(0, 4)
 		and audio._bed.volume_db == 0 and audio._bed.stream == audio.MUSIC[S.SWIM])
-	p.stage_ticks = 60
-	GameState.race_stepped.emit()
+	_cadence("swim_stroke", 61, [60])
 	GameState.beat_judged.emit(S.SWIM, 1, "Perfect", 2)
 	_handoff(S.T1, S.BIKE)
 	GameState.stage_changed.emit(0, S.BIKE, 0)
@@ -100,8 +141,7 @@ func run() -> Array:
 		and heard.count("bike_boost") == 1 and heard.count("bonk_warning") == 1)
 	p.bonked = false
 	_handoff(S.T2, S.RUN)
-	p.stage_ticks = 30
-	GameState.race_stepped.emit()
+	_cadence("run_step", 121, [60, 120])
 	GameState.set_state("RESULTS")
 	GameState.race_finished.emit({})
 	for i in 120:
@@ -151,6 +191,16 @@ func _ui_activation() -> void:
 		await tree.process_frame
 	check("one_shot_detaches", _detached())
 	GameState.set_state("MENU")
+
+func _cadence(cue: String, last_tick: int, expected: Array) -> void:
+	var ticks := []
+	for tick in range(last_tick + 1):
+		GameState.race.player.stage_ticks = tick
+		var before := heard.size()
+		GameState.race_stepped.emit()
+		if heard.size() > before and heard.back() == cue:
+			ticks.append(tick)
+	check(cue + "_ticks", ticks == expected)
 
 func _steps() -> void:
 	for i in 3:
@@ -203,6 +253,11 @@ func _voice_limit_and_restart() -> void:
 		and audio._voices.slice(0, 5) == pool.slice(1))
 	GameState.stage_changed.emit(0, S.T1, 0)
 	GameState.stage_changed.emit(0, S.BIKE, 0)
+	var quiet: AudioStreamPlayer = audio._voices.back()
+	check("quiet_freehub", quiet.volume_db == -8)
+	for i in audio._voices.size():
+		audio.play_ui_click()
+	check("reused_voice_gain", audio._voices.back() == quiet and quiet.volume_db == 0)
 	audio._process(0.1)
 	GameState.set_state("PAUSED")
 	heard.clear()

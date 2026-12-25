@@ -158,7 +158,7 @@ func _race_flow(main: Node) -> Array:
 		and p.splits_ticks[1] == 132 and p.splits_ticks[3] == 132})
 	checks.append({"name":"audio_player_events", "passed":cues.count("swim_perfect") == 1
 		and cues.count("swim_stroke") == floori((p.splits_ticks[0]-1)/60.0)
-		and cues.count("run_step") == floori((p.splits_ticks[4]-1)/30.0)
+		and cues.count("run_step") == floori((p.splits_ticks[4]-1)/60.0)
 		and cues.count("qte_hit") == 6 and cues.count("aid_pickup") == 2
 		and cues.count("bike_boost") == 1 and cues.count("finish_fanfare") == 1
 		and not AudioManager._bed.playing and not AudioManager._outgoing.playing})
@@ -303,7 +303,6 @@ func _audio_setup() -> Array:
 		{"name":"audio_routing", "passed":a._voices.size() == 6 and a.get_child_count() == 8
 			and a._voices.all(func(v): return v.bus == &"SFX") and a._bed.bus == &"BGM"
 			and a._outgoing.bus == &"BGM" and a._effects.size() == 12 and not a._effects.values().has(null)
-			and AudioServer.get_bus_volume_db(bgm) == -9 and AudioServer.get_bus_volume_db(sfx) == -6
 			and AudioServer.get_bus_send(bgm) == &"Master" and AudioServer.get_bus_send(sfx) == &"Master"
 			and AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter},
 	]

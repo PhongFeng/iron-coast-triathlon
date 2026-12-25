@@ -5,6 +5,12 @@ signal cue_played(cue: String)
 const S := RaceConfig.Stage
 const FADE_SECONDS := 0.25
 const DUCK_DB := -6.0
+const BGM_TRIM_DB := -2.5
+const SFX_TRIM_DB := -9.5
+const VOICE_GAIN_DB := {
+	"swim_stroke": -6.0, "run_step": -8.0,
+	"bike_freehub": -8.0, "crowd_cheer": -7.0,
+}
 const MUSIC := {
 	S.SWIM: preload("res://assets/audio/bgm_swim.ogg"),
 	S.BIKE: preload("res://assets/audio/bgm_bike.ogg"),
@@ -43,8 +49,8 @@ func _ready() -> void:
 		if not _effects.has(cue):
 			_effects[cue] = load("res://assets/audio/sfx_%s.wav" % cue) as AudioStreamWAV
 	apply_master_volume(GameState.master_volume)
-	_gain("BGM", GameState.bgm_volume, -9.0)
-	_gain("SFX", GameState.sfx_volume, -6.0)
+	apply_bgm_volume(GameState.bgm_volume)
+	apply_sfx_volume(GameState.sfx_volume)
 	GameState.state_changed.connect(_state_changed)
 	GameState.stage_changed.connect(_stage_changed)
 	GameState.beat_judged.connect(_beat_judged)
@@ -59,11 +65,13 @@ func _exit_tree() -> void:
 	_bed = null
 	_outgoing = null
 
+static func _playback_type(web: bool) -> AudioServer.PlaybackType:
+	return AudioServer.PLAYBACK_TYPE_SAMPLE if web else AudioServer.PLAYBACK_TYPE_DEFAULT
+
 func _player(bus: StringName) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.bus = bus
-	# Use Godot's mixer on Web as well, so bus effects apply.
-	player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	player.playback_type = _playback_type(OS.has_feature("web"))
 	add_child(player)
 	return player
 
@@ -75,6 +83,14 @@ func _gain(bus: StringName, gain: float, trim: float) -> void:
 func apply_master_volume(linear: float) -> void:
 	GameState.master_volume = clampf(linear, 0.0, 1.0)
 	_gain("Master", GameState.master_volume, 0.0)
+
+func apply_bgm_volume(linear: float) -> void:
+	GameState.bgm_volume = clampf(linear, 0.0, 1.0)
+	_gain("BGM", GameState.bgm_volume, BGM_TRIM_DB)
+
+func apply_sfx_volume(linear: float) -> void:
+	GameState.sfx_volume = clampf(linear, 0.0, 1.0)
+	_gain("SFX", GameState.sfx_volume, SFX_TRIM_DB)
 
 func play_ui_click() -> void:
 	_play("ui_click")
@@ -96,7 +112,7 @@ func _play(cue: String) -> void:
 	_release(voice)
 	voice.stream = _effects[CUES[cue]]
 	voice.pitch_scale = 1.2 if cue in ["bike_boost", "swim_perfect"] else 1.0
-	voice.volume_db = -6.0 if cue in ["bike_freehub", "crowd_cheer"] else 0.0
+	voice.volume_db = VOICE_GAIN_DB.get(cue, 0.0)
 	voice.play()
 	cue_played.emit(cue)
 
@@ -182,8 +198,11 @@ func _after_step() -> void:
 	if GameState.state != "PLAYING":
 		return
 	var p := race.player
-	if p.stage in [S.SWIM, S.RUN] and p.stage_ticks > 0 and p.stage_ticks % RaceConfig.PERIOD[p.stage] == 0:
-		_play("swim_stroke" if p.stage == S.SWIM else "run_step")
+	if p.stage_ticks > 0:
+		if p.stage == S.SWIM and p.stage_ticks % RaceConfig.PERIOD[S.SWIM] == 0:
+			_play("swim_stroke")
+		elif p.stage == S.RUN and p.stage_ticks % (RaceConfig.PERIOD[S.RUN] * 2) == 0:
+			_play("run_step")
 	var drafting := p.draft_target_id >= 0
 	var boosting := p.boost_ticks > 0 or p.kick_active
 	if drafting and not _drafting:

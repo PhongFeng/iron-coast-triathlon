@@ -9,6 +9,7 @@ signal beat_judged(stage: int, index: int, grade: String, points: int)
 signal pickup_taken(id: int, index: int)
 signal race_stepped
 signal race_finished(result: Dictionary)
+signal language_changed(lang: String)
 signal save_failed(reason: String)
 
 const Ghost := preload("res://scripts/race/ghost_racer.gd")
@@ -29,6 +30,11 @@ var ghost: Ghost
 var ghost_enabled := true
 var sfx_volume := 1.0
 var bgm_volume := 1.0
+var language := "en":
+	set(value):
+		if value in ["en", "zh"] and language != value:
+			language = value
+			language_changed.emit(value)
 var session_only := false
 var save_path := SAVE_PATH
 var _legacy_v1: Dictionary = {}
@@ -164,8 +170,14 @@ func _read(path: String) -> Dictionary:
 				return parsed
 	return {}
 
+static func resolve_language(saved: Variant, locale: String, headless: bool) -> String:
+	if saved is String and saved in ["en", "zh"]:
+		return saved
+	return "zh" if not headless and locale.to_lower().begins_with("zh") else "en"
+
 func load_save() -> void:
 	var data := _read(save_path)
+	language = resolve_language(data.get("language"), OS.get_locale(), DisplayServer.get_name() == "headless")
 	master_volume = _volume(data.get("master_volume"), 0.85)
 	sfx_volume = _volume(data.get("sfx_volume"), 1)
 	bgm_volume = _volume(data.get("bgm_volume"), 1)
@@ -194,7 +206,7 @@ func save_data() -> void:
 	var payload := {
 		"version": SAVE_VERSION, "course_id": RaceConfig.COURSE_ID, "best_score": best_score,
 		"master_volume": master_volume, "sfx_volume": sfx_volume, "bgm_volume": bgm_volume,
-		"ghost_enabled": ghost_enabled, "pb_ticks": pb_ticks,
+		"language": language, "ghost_enabled": ghost_enabled, "pb_ticks": pb_ticks,
 		"pb_splits_ticks": pb_splits_ticks, "pb_trace": pb_trace,
 	}
 	if not _legacy_v1.is_empty():

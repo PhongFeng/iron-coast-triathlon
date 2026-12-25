@@ -19,6 +19,7 @@ driver/output_latency.web=60
 [autoload]
 
 GameState="*res://scripts/game_state.gd"
+I18n="*res://scripts/i18n.gd"
 AudioManager="*res://scripts/audio_manager.gd"
 
 [display]

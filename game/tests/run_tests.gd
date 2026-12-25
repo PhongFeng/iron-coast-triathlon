@@ -61,6 +61,7 @@ func _run_all() -> Array:
 		results.append({"name": "webgl_compatibility_renderer", "passed": false, "error": "renderer is " + str(method)})
 
 	var checks := preload("res://tests/test_race_simulation.gd").new().run()
+	checks.append_array(preload("res://tests/test_i18n.gd").new().run())
 	checks.append_array(preload("res://tests/test_course.gd").new().run())
 	checks.append_array(await preload("res://tests/test_audio_manager.gd").new().run())
 	# Mount the checked instance so its UI owns and frees its controls.

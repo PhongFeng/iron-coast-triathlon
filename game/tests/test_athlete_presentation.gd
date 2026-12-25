@@ -12,6 +12,7 @@ func check(label: String, passed: bool) -> void:
 
 func run(main: Node) -> Array:
 	var view = main.get_node("Racers").get_child(0)
+	_markers(main)
 	var on_start := func(clip): starts.append(clip)
 	view.player.animation_started.connect(on_start)
 	_stages(view, main.course)
@@ -21,6 +22,43 @@ func run(main: Node) -> Array:
 	view.player.animation_started.disconnect(on_start)
 	_replay(view, main)
 	return checks
+
+func _markers(main: Node) -> void:
+	var fresh := Ghost.Racer.instantiate()
+	check("marker_opt_in", not fresh.get_node("Marker").visible)
+	fresh.free()
+	var racers := main.get_node("Racers")
+	var marker := racers.get_child(0).get_node("Marker")
+	var tag: Label3D = marker.get_node("Tag")
+	var arrow: Sprite3D = marker.get_node("Chevron")
+	check("marker_style", tag.font == preload("res://assets/fonts/ui_cjk.ttf")
+		and tag.outline_size > 0 and tag.fixed_size and tag.no_depth_test
+		and tag.billboard == BaseMaterial3D.BILLBOARD_ENABLED
+		and arrow.texture != null and arrow.fixed_size and arrow.billboard == tag.billboard)
+	main._present(0, true)
+	for phase in ["MENU", "COUNTDOWN"]:
+		if phase == "COUNTDOWN":
+			main._on_start_pressed()
+		var unique := true
+		for racer in racers.get_children():
+			var mine := racer.get_index() == 0
+			unique = unique and racer.get_node("Marker/Tag").is_visible_in_tree() == mine \
+				and racer.get_node("Marker/Chevron").is_visible_in_tree() == mine
+		check("marker_" + phase, GameState.state == phase and unique and not main.ghost_view
+			and tag.text == I18n.t("tag.you"))
+	GameState.set_state("MENU")
+	var r := RacerState.new()
+	for stage in range(S.FINISH):
+		r.stage = stage
+		r.progress_m = C.START[stage]
+		r.speed_mps = 8
+		r.lateral_offset = 0.25 if stage == S.BIKE else 0.0
+		var view = racers.get_child(0)
+		view.present(r, main.course, DT, r.lateral_offset)
+		check("marker_" + C.STAGES[stage], tag.is_visible_in_tree() and arrow.is_visible_in_tree()
+			and marker.position.y > (0.6 if stage == S.SWIM else 1.8)
+			and marker.global_basis.is_equal_approx(view.global_basis)
+			and (stage != S.BIKE or view.lean != 0))
 
 func _bone(rig: Skeleton3D, bone: String) -> Vector3:
 	return rig.get_bone_global_pose(rig.find_bone(bone)).origin

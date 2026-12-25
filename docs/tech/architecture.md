@@ -114,7 +114,9 @@ python3 docs/tech/check_headless_exit.py headless.log --exit-code "$?" --expecte
 
 At eligible race start GameState snapshots the validated v2 rows into a Ghost instance. Its reference_ticks(stage, metres) returns fractional arrival ticks or −1 for an invalid query. The HUD retains its timing comparison when ghost_enabled hides the model. Results include previous_pb_splits alongside previous_pb, captured before saving an improvement.
 
-Main owns one PBGhost racer scene outside Racers during playback. The view uses two local translucent materials, no shadows or wake, and manual animation seeking. It skips posing at gaps of 180 m or more and hides at the recorded finish. Pause stops presentation. Restart, menu and results free the view. Preview attempts never write a record.
+Main owns one PBGhost racer scene outside Racers during playback. The view uses two local translucent materials, no shadows or wake, and manual animation seeking. It skips posing at gaps of 180 m or more and hides at the recorded finish. Pause freezes the pose. Disabling playback, restarting, returning to the menu and showing results free the view. Preview attempts never write a record.
+
+The racer scene starts with a hidden marker beside Body. Only `setup(0)` shows the mint chevron and YOU/你. The ghost uses the same anchor with a gold PB GHOST/PB 幽灵 label. Stage heights follow the course frame independently of bones and lean. Main compares the projected anchors after positioning the camera and shifts the ghost label sideways when they overlap. Each marked view listens to `I18n.language_changed` even while paused. Godot disconnects the signal when the view is freed.
 
 ### Race effects
 
@@ -122,4 +124,4 @@ Main reads the locked rider from `draft_target_id` separately from the HUD's nea
 
 Each athlete reuses ten meshes for hand entries at SwimStroke phases 0 and 0.5 and foot plants at RunSprint phases 0.25 and 0.75. The player owns twenty wind segments and 96 confetti pieces. The course owns 32 current markers and the camera owns 24 peripheral streaks. Bike FOV eases from 61° to 64.25° downhill or 66° during Slingshot. The effects share the presentation pause gate. Only the Run to Finish crossing starts the results burst, which advances on presentation time after the race clock stops.
 
-The full hierarchy with six racers, a mounted ghost, scenery, hidden gear and all pools totals 149,318 triangles. The VFX regression suite counts this upper bound and compares every racer snapshot, medal, clock and trace across identical inputs with effects off and on.
+The full hierarchy with six racers, a mounted ghost, scenery, hidden gear and all pools stays below 150,000 triangles. The ghost test adds the label outline passes and chevron quad to the hierarchy count. The VFX regression suite checks the pooled meshes and compares every racer snapshot, medal, clock and trace across identical inputs with effects off and on.

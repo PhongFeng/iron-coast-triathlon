@@ -15,6 +15,9 @@ var ghost_view: Node3D
 var lineup := RaceSimulation.RaceState.new(42)
 
 func _ready() -> void:
+	# Keep the starting signal above the swimmer's name.
+	ui.countdown_panel.anchor_top = 0.31
+	ui.countdown_panel.anchor_bottom = 0.31
 	for marker in C.PICKUPS:
 		var station := course.sample(marker.x)
 		ui.stations.append(Vector2(marker.x, station.aid_lane))
@@ -61,6 +64,8 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if GameState.state != "PAUSED":
 		_present(delta)
+	elif GameState.ghost and GameState.ghost_enabled != is_instance_valid(ghost_view):
+		_present_ghost(GameState.race)
 
 func _present(delta: float, snap := false) -> void:
 	var race := GameState.race if GameState.race else lineup
@@ -87,16 +92,37 @@ func _present(delta: float, snap := false) -> void:
 				var overlap := maxf(0.0, 0.62 - absf(separation))
 				lane += side * overlap * (1.0 - smoothstep(0, 2, gap))
 			view.present(r, course, delta, lane, leader, vfx_enabled)
-	if GameState.ghost and GameState.ghost_enabled and race.eligible and race.phase == "PLAYING":
-		if not ghost_view:
-			ghost_view = GameState.ghost.create_view()
-			add_child(ghost_view)
-		GameState.ghost.present(ghost_view, course, race.elapsed_ticks, p.progress_m)
-	else:
-		_clear_ghost()
 	course.present_currents(p, vfx_enabled)
 	camera.follow(course, p, delta, snap, vfx_enabled)
+	_present_ghost(race)
 	ui.present(race, target)
+
+func _present_ghost(race: RaceSimulation.RaceState) -> void:
+	if not (GameState.ghost and GameState.ghost_enabled and race.eligible and race.phase == "PLAYING"):
+		_clear_ghost()
+		return
+	if not ghost_view:
+		ghost_view = GameState.ghost.create_view()
+		add_child(ghost_view)
+	GameState.ghost.present(ghost_view, course, race.elapsed_ticks, race.player.progress_m)
+	if ghost_view.visible:
+		_separate_tags()
+
+func _separate_tags() -> void:
+	var marker: Node3D = ghost_view.get_node("Marker")
+	var tag: Label3D = marker.get_node("Tag")
+	if camera.is_position_behind(marker.global_position):
+		return
+	var player_marker: Node3D = $Racers.get_child(0).get_node("Marker")
+	# Compare projected anchors in fixed-size Label3D units, including FOV changes.
+	var gap: Vector2 = camera.unproject_position(marker.global_position) \
+		- camera.unproject_position(player_marker.global_position)
+	gap *= 2.0 * tan(deg_to_rad(camera.fov * 0.5)) / (get_viewport().get_visible_rect().size.y * tag.pixel_size)
+	const CLEARANCE := 120.0 # Half widths of YOU and PB GHOST plus outline and gutter.
+	var shift := 0.0
+	if gap.y > -34 and gap.y < 60 and absf(gap.x) < CLEARANCE:
+		shift = -CLEARANCE - gap.x if gap.x < -1 else CLEARANCE - gap.x
+	tag.offset.x = shift
 
 func _on_stage_changed(id: int, _stage: int, _ticks: int) -> void:
 	if id == 0:

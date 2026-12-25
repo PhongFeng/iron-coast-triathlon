@@ -67,6 +67,7 @@ static func _tint(color: Color) -> StandardMaterial3D:
 func create_view() -> Node3D:
 	var view := Racer.instantiate() as Node3D
 	view.name = "PBGhost"
+	view.setup_ghost()
 	var cyan := _tint(Color("24eaff80"))
 	var gold := _tint(Color("ffce49b0"))
 	for mesh: MeshInstance3D in view.get_node("Body").find_children("*", "MeshInstance3D", true, false):

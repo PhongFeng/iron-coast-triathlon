@@ -8,6 +8,9 @@ const STAGE_BLEND := 0.22
 const MAX_CADENCE := 1.8 # Includes downhill sprint with rhythm and slingshot.
 const WHEEL_RADIUS := 0.340
 
+# Course-local clearance above each pose, independent of steering and the rig.
+const MARKER_HEIGHT := [0.85, 2.19, 2.17, 2.19, 2.21, 2.35]
+
 @onready var athlete: Node3D = $Body/Athlete
 @onready var skeleton: Skeleton3D = $Body/Athlete/ARM_Athlete/Skeleton3D
 @onready var player: AnimationPlayer = $Body/Athlete/AnimationPlayer
@@ -19,6 +22,7 @@ const WHEEL_RADIUS := 0.340
 @onready var pedals: Array[Node3D] = [crank.get_node("PedalLeft"), crank.get_node("PedalRight")]
 
 @onready var vfx := $VFX
+var _tag_key := ""
 var stage := -1
 var previous_lane := 0.0
 var lane_adjustment := 0.0
@@ -33,7 +37,30 @@ func _ready() -> void:
 	for clip in [&"SwimStroke", &"BikePedal", &"RunSprint", &"TransitionAction"]:
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 
+func _refresh_tag(_language := "") -> void:
+	$Marker/Tag.text = I18n.t(_tag_key)
+
+func _show_marker(key: String) -> void:
+	_tag_key = key
+	$Marker.show()
+	I18n.language_changed.connect(_refresh_tag)
+	_refresh_tag()
+
+func setup_ghost() -> void:
+	_show_marker("tag.ghost")
+	$Marker/Tag.modulate = Color("ffda68")
+	$Marker/Tag.font_size = 26
+
 func setup(id: int) -> void:
+	if id == 0:
+		_show_marker("tag.you")
+		# Draw the outlined pointer once, at twice the label resolution.
+		var image := Image.new()
+		image.load_svg_from_string('''<svg xmlns="http://www.w3.org/2000/svg" width="72" height="44">
+			<path d="M6 5 L36 18 L66 5 V21 L36 39 L6 21 Z" fill="#4dffca"
+				stroke="#041021" stroke-width="5" stroke-linejoin="round"/></svg>''')
+		$Marker/Chevron.texture = ImageTexture.create_from_image(image)
+		$Marker/Chevron.show()
 	vfx.setup(id == 0)
 	var kit := Color(COLORS[id])
 	var colors := {"TriSuit_Primary": kit, "SwimCap": kit, "AeroHelmet": kit,
@@ -65,6 +92,9 @@ func present(r: RacerState, course: CoastalCourse, delta: float, lane: float,
 	var snap := delta == 0 or stage < 0 or r.stage < stage or rewind
 	if changed or (snap and _blend_left > 0):
 		stage = r.stage
+		if not _tag_key.is_empty():
+			$Marker.visible = stage != S.FINISH
+			$Marker.position.y = MARKER_HEIGHT[stage]
 		_blend_left = 0.0 if snap else STAGE_BLEND
 		if snap:
 			player.stop()

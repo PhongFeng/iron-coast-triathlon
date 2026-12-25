@@ -26,7 +26,8 @@ func _race(main: Node, push := false) -> RaceSimulation.RaceState:
 				var fx = main.get_node("Racers/Racer/VFX")
 				saw_splash = saw_splash or fx.contacts.any(func(part): return part.visible)
 			var view = main.ghost_view
-			if view and view.visible:
+			if view and view.visible and view.get_node("Marker/Tag").is_visible_in_tree() \
+					and view.get_node("Marker/Tag").text == I18n.t("tag.ghost"):
 				visible_stages[view.stage] = String(view.player.current_animation)
 	if not push and result.previous_pb != null:
 		check("splash_%s" % str(GameState.ghost_enabled), saw_splash == GameState.ghost_enabled)
@@ -77,12 +78,52 @@ func _samples(main: Node) -> void:
 		check("pad_%d" % stage, held)
 	var view = main.ghost_view
 	ghost.present(view, main.course, entries[S.BIKE], 0)
-	check("cull", not view.visible)
+	check("cull", not view.visible and not view.get_node("Marker/Tag").is_visible_in_tree())
 	ghost.present(view, main.course, entries[S.BIKE], 300)
 	check("bike", view.visible and view.bicycle.visible and view.helmet.visible and not view.cap.visible \
 		and view.transform == main.course.sample(300, ghost.pose.lateral_offset).transform)
 
+func _tags(main: Node) -> void:
+	var language := I18n.language
+	var player: Label3D = main.get_node("Racers/Racer/Marker/Tag")
+	var label: Label3D = main.ghost_view.get_node("Marker/Tag")
+	check("identity", label.is_visible_in_tree() and label.fixed_size and label.outline_size > 0
+		and label.billboard == BaseMaterial3D.BILLBOARD_ENABLED and label.modulate != player.modulate
+		and not main.ghost_view.get_node("Marker/Chevron").is_visible_in_tree())
+	check("close_labels", absf(label.offset.x) > 95)
+	GameState.set_state("PAUSED")
+	GameState.language = "zh"
+	check("paused_zh", player.text == "你" and label.text == "PB 幽灵")
+	GameState.language = "en"
+	check("paused_en", player.text == "YOU" and label.text == "PB GHOST")
+	GameState.language = language
+	main._clear_ghost()
+	check("cleared_tag", not is_instance_valid(label))
+	var children := main.get_child_count()
+	var listeners := I18n.language_changed.get_connections().size()
+	var clean := true
+	for i in 3:
+		main._process(0)
+		var view = main.ghost_view
+		clean = clean and view != null and main.get_child_count() == children + 1 \
+			and I18n.language_changed.get_connections().size() == listeners + 1
+		GameState.ghost_enabled = false
+		main._process(0)
+		clean = clean and not is_instance_valid(view) and main.get_child_count() == children \
+			and I18n.language_changed.get_connections().size() == listeners
+		GameState.ghost_enabled = true
+	check("toggle_cleanup", clean)
+	main._on_resume_pressed()
+	main._present(0)
+	var total := preload("res://tests/test_course.gd").triangles(main)
+	# The counter includes glyph faces. Add the outline pass and the Sprite3D quad.
+	var outlines: int = 2 * (player.text.length() + main.ghost_view.get_node("Marker/Tag").text.length())
+	check("tag_budget", total + outlines + 2 <= 150000)
+
 func _restart(main: Node) -> void:
+	main._clear_ghost()
+	var listeners := I18n.language_changed.get_connections().size()
+	var children := main.get_child_count()
 	var released := true
 	for i in 3:
 		main._on_restart_pressed()
@@ -105,7 +146,8 @@ func _restart(main: Node) -> void:
 			GameState.set_state("MENU")
 		else:
 			main._on_restart_pressed()
-		released = released and not is_instance_valid(view) and tint.get_ref() == null
+		released = released and not is_instance_valid(view) and tint.get_ref() == null \
+			and I18n.language_changed.get_connections().size() == listeners and main.get_child_count() == children
 	check("pause_restart_menu_release", released)
 
 func run(main: Node) -> Array:
@@ -134,6 +176,7 @@ func run(main: Node) -> Array:
 		GameState.step_race()
 	main._present(0.0)
 	if GameState.ghost and main.ghost_view:
+		_tags(main)
 		_samples(main)
 		var p := GameState.race.player
 		p.progress_m = GameState.ghost.sample(61).progress_m
@@ -159,7 +202,7 @@ func run(main: Node) -> Array:
 		and on.trace == off.trace)
 	var same := on.medal == off.medal and on.elapsed_ticks == off.elapsed_ticks and on.racers.size() == 6
 	for racer in on.racers:
-		same = same and racer.snapshot() == off.racers[racer.id].snapshot()
+		same = same and racer.rank == off.racers[racer.id].rank and racer.snapshot() == off.racers[racer.id].snapshot()
 	check("outcome_independent", same and not main.ghost_view and not GameState.ghost)
 	check("abandon_and_tie", not result.new_pb and saved == FileAccess.get_sha256(GameState.save_path))
 	var fast := _race(main, true)

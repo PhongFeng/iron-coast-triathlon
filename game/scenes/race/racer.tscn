@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/road_bike.glb" id="3"]
 
 [ext_resource type="Script" path="res://scripts/race/race_vfx.gd" id="4"]
+[ext_resource type="FontFile" path="res://assets/fonts/ui_cjk.ttf" id="5"]
 
 [node name="Racer" type="Node3D"]
 script = ExtResource("1")
@@ -20,3 +21,28 @@ rotation = Vector3(0, 3.1415927, 0)
 
 [node name="VFX" type="Node3D" parent="."]
 script = ExtResource("4")
+
+[node name="Marker" type="Node3D" parent="."]
+visible = false
+position = Vector3(0, 0.85, 0)
+
+[node name="Tag" type="Label3D" parent="Marker"]
+cast_shadow = 0
+pixel_size = 0.0016
+billboard = 1
+no_depth_test = true
+fixed_size = true
+modulate = Color(0.3, 1, 0.79, 1)
+outline_modulate = Color(0.015, 0.06, 0.12, 1)
+font = ExtResource("5")
+font_size = 32
+outline_size = 10
+
+[node name="Chevron" type="Sprite3D" parent="Marker"]
+visible = false
+cast_shadow = 0
+pixel_size = 0.0008
+offset = Vector2(0, -57)
+billboard = 1
+no_depth_test = true
+fixed_size = true

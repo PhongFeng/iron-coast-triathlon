@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/ui/race_ui.gd" id="1"]
 [ext_resource type="Theme" path="res://ui/coast_theme.tres" id="2"]
 
+[ext_resource type="FontFile" path="res://assets/fonts/ui_cjk.ttf" id="3"]
+
 [sub_resource type="Shader" id="edges"]
 code = "shader_type canvas_item;
 void fragment() {
@@ -15,6 +17,7 @@ shader = SubResource("edges")
 
 [node name="UI" type="CanvasLayer"]
 script = ExtResource("1")
+ui_font = ExtResource("3")
 
 [node name="Edges" type="ColorRect" parent="."]
 visible = false

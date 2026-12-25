@@ -16,8 +16,8 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var p := race.player
 	for i in 5:
-		var x: float = [0.055, 0.16, 0.425, 0.7, 0.87][i] * width
-		draw_string(font, Vector2(x-32, 17), RaceConfig.STAGES[i].to_upper(),
+		var x: float = [0.06, 0.18, 0.425, 0.7, 0.87][i] * width
+		draw_string(font, Vector2(x-32, 17), I18n.stage_name(i).to_upper(),
 			HORIZONTAL_ALIGNMENT_CENTER, 84, 17, MINT if i == p.stage else INK)
 	var origin := Vector2(10, 57)
 	draw_line(origin, origin + Vector2(width, 0), Color("#40556c"), 5)

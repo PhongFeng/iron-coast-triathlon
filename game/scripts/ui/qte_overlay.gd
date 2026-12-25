@@ -1,9 +1,8 @@
 extends Control
 
 const C = preload("res://scripts/race/race_config.gd")
-const ACTIONS := {C.Stage.T1: ["Wetsuit", "Helmet", "Bike Mount"],
-	C.Stage.T2: ["Bike Rack", "Shoes", "Sprint Out"]}
-const KEYS := {"left":"A", "right":"D", "beat":"Space"}
+const ACTIONS := {C.Stage.T1: ["wetsuit", "helmet", "mount"],
+	C.Stage.T2: ["rack", "shoes", "sprint"]}
 const MINT := Color("#65e1c7")
 const AMBER := Color("#ffb454")
 var player: RacerState
@@ -19,24 +18,28 @@ func judged(stage: int, index: int, grade: String, points: int) -> void:
 	var p := GameState.race.player
 	if index == 0:
 		calls.clear()
-	var caption := grade.to_upper()
+	var args := []
 	if points > 0:
 		var saved := C.transition_ticks(p.qte_points-points) - C.transition_ticks(p.qte_points)
 		var seconds := ("%.2f" % (float(saved)/C.HZ)).trim_suffix("0")
-		caption += ("!" if grade == "Perfect" else "") + " -" + seconds + "s"
-	calls[index] = {"caption": caption, "tick": p.stage_ticks, "stage": stage}
+		args.append(seconds)
+	calls[index] = {"key": "qte." + grade.to_lower(), "args": args, "tick": p.stage_ticks, "stage": stage}
+
+func judgment_text(index: int) -> String:
+	var call: Dictionary = calls[index]
+	return I18n.t(call.key, call.args)
 
 func _callout(index: int, x: float, grade: String) -> void:
 	var ink := MINT if grade == "Perfect" else AMBER if grade == "Good" else Color("#ff9393")
 	var call: Dictionary = calls.get(index, {})
 	if call.is_empty() or call.stage != player.stage:
-		_caption(x, 133, grade, 22, ink)
+		_caption(x, 133, I18n.t("grade." + grade.to_lower()), 22, ink)
 		return
 	# Age each tile independently on the race clock, including across pause.
 	var age := clampf((player.stage_ticks-call.tick)/15.0, 0, 1)
 	var pop := 1.0 + 0.18*sin(PI*age)
 	draw_set_transform(Vector2(x,125), 0, Vector2.ONE*pop)
-	_caption(0, 8, call.caption, 22, ink)
+	_caption(0, 8, judgment_text(index), 22, ink)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -51,10 +54,10 @@ func _draw() -> void:
 	if not p or not ACTIONS.has(p.stage):
 		return
 	var current := p.qte_grades.find("")
-	var cue := "Tap on the center line"
+	var cue := I18n.t("qte.tap")
 	if p.duration_ticks:
-		cue = "Go in %.1f s" % ((p.duration_ticks-p.stage_ticks)/60.0)
-	_caption(size.x/2, 20, "%s     /     %d of 6 pts" % [cue, p.qte_points], 19)
+		cue = I18n.t("qte.depart", [(p.duration_ticks-p.stage_ticks)/float(C.HZ)])
+	_caption(size.x/2, 20, I18n.t("qte.points", [cue, p.qte_points]), 19)
 	var cell := size.x/3
 	for i in 3:
 		var x := (i+0.5)*cell
@@ -62,11 +65,11 @@ func _draw() -> void:
 		var ink := MINT if active else Color("#c4d4e4")
 		var grade: String = p.qte_grades[i]
 		var offset: int = p.stage_ticks + 1 - C.QTE_TICKS[i]
-		var key: String = KEYS[C.QTE_KEYS[p.stage][i]]
+		var key: String = I18n.t("qte." + C.QTE_KEYS[p.stage][i])
 		if active:
 			draw_rect(Rect2(x-cell/2+5, 32, cell-10, 113), Color("#214156"))
-			grade = "NOW" if absi(offset) <= C.WINDOW else "%.1f s" % (-offset/60.0)
-		_caption(x, 62, "%s   •   %s" % [key, ACTIONS[p.stage][i]], 23, ink)
+			grade = I18n.t("qte.now") if absi(offset) <= C.WINDOW else I18n.t("qte.timer", [-offset/float(C.HZ)])
+		_caption(x, 62, I18n.t("qte.tile", [key, I18n.t("qte." + ACTIONS[p.stage][i])]), 23, ink)
 		# Each tick is three pixels. Judge the upcoming input tick.
 		for band in [[36, Color("#486078")], [C.WINDOW, AMBER], [C.PERFECT, MINT]]:
 			var half: int = band[0]*3

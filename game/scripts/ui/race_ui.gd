@@ -15,7 +15,16 @@ const DARK := Color("#0b1322")
 const MEDALS := {"Gold":Color("#ffcf65"), "Silver":Color("#d9e9ff"), "Bronze":Color("#ffab7f"), "Finisher":MINT}
 const GOLD := Color("#ffcf65")
 const ZONES := [Color("#87caff"), MINT, Color("#d6ec78"), AMBER, Color("#ff8588")]
-const ADVICE := ["", "Recover", "Build", "Hold pace", "Watch reserves", "Redline"]
+
+@export var ui_font: FontFile
+var captions: Dictionary[Control, String] = {}
+var targets: Dictionary[Label, int] = {}
+var title_language: Button
+var pause_language: Button
+var ghost_toggle: Button
+var levels: Dictionary[HSlider, Label] = {}
+var last_result := {}
+var last_target := -1
 
 @onready var safe := $Safe
 var menu: VBoxContainer
@@ -27,8 +36,9 @@ var start: Button
 var resume: Button
 var replay: Button
 var best: Label
-var volume_dirty := false
 var volume: HSlider
+var bgm_volume: HSlider
+var sfx_volume: HSlider
 var place: Label
 var stage: Label
 var elapsed: Label
@@ -69,10 +79,9 @@ var bold := FontVariation.new()
 var italic := FontVariation.new()
 
 func _ready() -> void:
-	bold.base_font = ThemeDB.fallback_font
-	bold.variation_embolden = 0.75
-	italic.base_font = ThemeDB.fallback_font
-	italic.variation_embolden = 1.15
+	safe.theme.default_font = ui_font
+	bold.base_font = ui_font
+	italic.base_font = ui_font
 	italic.variation_transform = Transform2D(Vector2(1,0.18), Vector2.DOWN, Vector2.ZERO)
 	title = _screen("Title")
 	hud = _screen("HUD")
@@ -82,6 +91,8 @@ func _ready() -> void:
 	_build_hud()
 	_build_pause()
 	_build_results()
+	I18n.language_changed.connect(_translate)
+	_translate()
 	GameState.race_finished.connect(_finish)
 	GameState.beat_judged.connect(qte.judged)
 	GameState.pickup_taken.connect(_pickup)
@@ -113,7 +124,8 @@ func _card(parent: Node, anchor := Control.PRESET_CENTER, horizontal := false) -
 
 func _label(parent: Node, value := "", px := 20, ink := INK, center := false) -> Label:
 	var label := Label.new()
-	label.text = value
+	if not value.is_empty():
+		captions[label] = value
 	label.add_theme_font_size_override("font_size", px)
 	label.add_theme_color_override("font_color", ink)
 	if px >= 24:
@@ -125,7 +137,8 @@ func _label(parent: Node, value := "", px := 20, ink := INK, center := false) ->
 
 func _button(parent: Node, caption: String, action: Callable, primary := false) -> Button:
 	var button := Button.new()
-	button.text = caption
+	if not caption.is_empty():
+		captions[button] = caption
 	button.custom_minimum_size.y = 50 if primary else 44
 	button.add_theme_font_override("font", bold)
 	if primary:
@@ -141,14 +154,14 @@ func _button(parent: Node, caption: String, action: Callable, primary := false) 
 	button.pressed.connect(AudioManager.play_ui_click)
 	return button
 
-func _medal(parent: Node, caption: String, ink: Color, px: int) -> Label:
+func _medal(parent: Node, ink: Color, px: int) -> Label:
 	var row := _box(parent, true)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 7)
 	var icon := Control.new()
 	icon.custom_minimum_size = Vector2(px, px)
 	row.add_child(icon)
-	var label := _label(row, caption, px, ink)
+	var label := _label(row, "", px, ink)
 	icon.draw.connect(func():
 		var center := icon.size/2 + Vector2(0, px*0.13)
 		var color := label.get_theme_color("font_color")
@@ -163,62 +176,125 @@ func _medal(parent: Node, caption: String, ink: Color, px: int) -> Label:
 func _build_title() -> void:
 	menu = _card(title, Control.PRESET_CENTER_TOP)
 	menu.add_theme_constant_override("separation", 4)
-	var logo := _label(menu, "  IRON COAST  ", 64, INK, true)
+	var logo := _label(menu, "title.name", 64, INK, true)
 	logo.add_theme_font_override("font", italic)
-	_label(menu, "T R I A T H L O N     /     2   K M", 21, MINT, true)
+	_label(menu, "title.subtitle", 21, MINT, true)
 	best = _label(menu, "", 19, MUTED, true)
 	var spacing := Control.new()
 	spacing.custom_minimum_size.y = 6
 	menu.add_child(spacing)
-	start = _button(menu, "Start", start_requested.emit, true)
+	start = _button(menu, "title.start", start_requested.emit, true)
 	start.name = "StartButton"
+	title_language = _button(title, "settings.switch", _switch_language)
+	title_language.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	title_language.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var info := _card(title, Control.PRESET_BOTTOM_WIDE, true)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
 	info.add_theme_constant_override("separation", 34)
 	var route := _box(info)
-	_label(route, "COURSE", 18, MINT)
-	_label(route, "Swim   300 m     /     Bike   1,100 m     /     Run   600 m")
+	_label(route, "title.course", 18, MINT)
+	_label(route, "title.distance")
 	_targets(route)
 	info.add_child(VSeparator.new())
 	var keys := _box(info)
-	_label(keys, "CONTROLS     /     AUTO-PACE ON", 18, MINT)
-	_label(keys, "A D   Steer      W S   Push / Ease      Shift   Sprint      Esc   Pause")
-	_label(keys, "Space   Rhythm      W S   Cadence      E   Draft      F   Kick")
+	_label(keys, "title.controls", 18, MINT)
+	_label(keys, "controls.movement")
+	_label(keys, "controls.actions")
 
 func _targets(parent: Node) -> void:
 	var medals := _box(parent, true)
 	medals.alignment = BoxContainer.ALIGNMENT_CENTER
 	for ticks in C.MEDAL_TICKS:
 		var medal := C.medal(ticks)
-		_medal(medals, "%s  ≤ %s" % [medal, _time(ticks).trim_suffix(".000")], MEDALS[medal], 19)
+		targets[_medal(medals, MEDALS[medal], 19)] = ticks
+
+func _input(event: InputEvent) -> void:
+	# Handle the focused switch before Main's global Start shortcut.
+	if title_language.has_focus() and event is InputEventKey and event.pressed and not event.echo and (
+		event.is_action("ui_accept") or event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
+		get_viewport().set_input_as_handled()
+		title_language.pressed.emit()
+
+func _switch_language() -> void:
+	I18n.set_language("zh" if I18n.language == "en" else "en")
+	best.text = _best()
+
+func _translate(_language := "") -> void:
+	# Keep the counters of dense Chinese glyphs open at HUD sizes.
+	bold.variation_embolden = 0.28 if I18n.language == "zh" else 0.75
+	italic.variation_embolden = 0.38 if I18n.language == "zh" else 1.15
+	for control in captions:
+		control.text = I18n.t(captions[control])
+	for label in targets:
+		var ticks := targets[label]
+		label.text = I18n.t("medal.target", [I18n.t("medal." + C.medal(ticks).to_lower()), _time(ticks).trim_suffix(".000")])
+	for i in zones.size():
+		zones[i].text = I18n.t("hud.zone", [i+1])
+	best.text = _best()
+	_settings()
+	ribbon.queue_redraw()
+	qte.queue_redraw()
+	if GameState.race and GameState.state in ["PLAYING", "COUNTDOWN", "PAUSED"]:
+		_update_hud(GameState.race, last_target)
+	elif GameState.state == "RESULTS" and not last_result.is_empty():
+		_finish(last_result)
 
 func _build_pause() -> void:
 	var box := _card(pause)
-	box.custom_minimum_size.x = 380
-	box.add_theme_constant_override("separation", 16)
-	_label(box, "Paused", 40, INK, true)
-	resume = _button(box, "Resume", resume_requested.emit, true)
-	var level := _label(box)
-	volume = HSlider.new()
-	volume.max_value = 1
-	volume.step = 0.05
-	volume.custom_minimum_size.y = 44
-	box.add_child(volume)
-	volume.focus_entered.connect(volume.queue_redraw)
-	volume.focus_exited.connect(volume.queue_redraw)
-	volume.draw.connect(func():
-		if volume.has_focus():
-			volume.draw_style_box(safe.theme.get_stylebox("focus", "Button"), Rect2(Vector2.ZERO, volume.size))
+	box.custom_minimum_size.x = 460
+	box.add_theme_constant_override("separation", 12)
+	_label(box, "pause.heading", 36, INK, true)
+	resume = _button(box, "pause.resume", resume_requested.emit, true)
+	volume = _slider(box, "settings.master", AudioManager.apply_master_volume)
+	bgm_volume = _slider(box, "settings.music", AudioManager.apply_bgm_volume)
+	sfx_volume = _slider(box, "settings.sfx", AudioManager.apply_sfx_volume)
+	ghost_toggle = _button(box, "", _toggle_ghost)
+	pause_language = _button(box, "", _switch_language)
+	_button(box, "pause.restart", start_requested.emit)
+	_button(box, "pause.title", GameState.set_state.bind("MENU"))
+
+func _slider(box: Control, key: String, apply: Callable) -> HSlider:
+	var row := _box(box, true)
+	var level := _label(row, "", 19)
+	level.custom_minimum_size.x = 206
+	level.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var slider := HSlider.new()
+	slider.max_value = 1
+	slider.step = 0.05
+	slider.custom_minimum_size.y = 44
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(slider)
+	levels[slider] = level
+	slider.focus_entered.connect(slider.queue_redraw)
+	slider.focus_exited.connect(slider.queue_redraw)
+	slider.draw.connect(func():
+		if slider.has_focus():
+			slider.draw_style_box(safe.theme.get_stylebox("focus", "Button"), Rect2(Vector2.ZERO, slider.size))
 	)
-	volume.value = GameState.master_volume
-	level.text = "Master volume     %d%%" % roundi(volume.value*100)
-	volume.value_changed.connect(func(value: float):
-		volume_dirty = true
-		AudioManager.apply_master_volume(value)
-		level.text = "Master volume     %d%%" % roundi(value*100)
+	slider.value_changed.connect(func(value: float):
+		apply.call(value)
+		level.text = I18n.t(key, [roundi(value*100)])
+		GameState.save_data()
 	)
-	_button(box, "Restart", start_requested.emit)
-	_button(box, "Title", GameState.set_state.bind("MENU"))
+	return slider
+
+func _toggle_ghost() -> void:
+	GameState.ghost_enabled = not GameState.ghost_enabled
+	GameState.save_data()
+	_settings()
+
+func _settings() -> void:
+	_sync_level(volume, "settings.master", GameState.master_volume)
+	_sync_level(bgm_volume, "settings.music", GameState.bgm_volume)
+	_sync_level(sfx_volume, "settings.sfx", GameState.sfx_volume)
+	ghost_toggle.text = I18n.t("settings.choice", [I18n.t("settings.ghost"),
+		I18n.t("settings.on" if GameState.ghost_enabled else "settings.off")])
+	pause_language.text = I18n.t("settings.choice", [I18n.t("settings.language"),
+		I18n.t("settings.english" if I18n.language == "en" else "settings.chinese")])
+
+func _sync_level(slider: HSlider, key: String, value: float) -> void:
+	slider.set_value_no_signal(value)
+	levels[slider].text = I18n.t(key, [roundi(value*100)])
 
 func _build_hud() -> void:
 	var top := _box(hud, true)
@@ -227,7 +303,7 @@ func _build_hud() -> void:
 	var left := _card(top)
 	left.custom_minimum_size.x = 210
 	place = _label(left, "", 36, MINT)
-	stage = _label(left, "", 20)
+	stage = _label(left, "", 18)
 	var strip := _card(top)
 	strip.add_child(ribbon)
 	var right := _card(top)
@@ -259,7 +335,7 @@ func _build_hud() -> void:
 	var bar := _box(vitals, true)
 	bar.add_theme_constant_override("separation", 5)
 	for i in ZONES.size():
-		var zone := _label(bar, "Z%d" % (i+1), 16, DARK, true)
+		var zone := _label(bar, "", 16, DARK, true)
 		zone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		zone.add_theme_font_override("font", bold)
 		var style := StyleBoxFlat.new()
@@ -283,13 +359,13 @@ func _build_hud() -> void:
 	action.add_child(arc)
 	arc.draw.connect(_draw_charge)
 	tactic = _label(action, "", 19, INK, true)
-	kick = _label(action, "  FINAL KICK!  ", 24, DARK, true)
+	kick = _label(action, "event.kick", 24, DARK, true)
 	var banner := StyleBoxFlat.new()
 	banner.bg_color = GOLD
 	banner.set_corner_radius_all(6)
 	kick.add_theme_stylebox_override("normal", banner)
 	terrain = _label(hints, "", 18, MUTED, true)
-	var pause_button := _button(top, "Pause", GameState.set_state.bind("PAUSED"))
+	var pause_button := _button(top, "pause.button", GameState.set_state.bind("PAUSED"))
 	pause_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	pause_button.name = "PauseButton"
 	pause_button.focus_mode = Control.FOCUS_NONE
@@ -308,21 +384,21 @@ func _build_results() -> void:
 	podium = _box(columns)
 	podium.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	podium.alignment = BoxContainer.ALIGNMENT_CENTER
-	_label(podium, "STANDINGS AT YOUR FINISH", 17, MUTED)
+	_label(podium, "results.standings", 17, MUTED)
 	columns.add_child(VSeparator.new())
 	var result := _box(columns)
 	result.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	result.alignment = BoxContainer.ALIGNMENT_CENTER
 	var headline := _box(result, true)
 	headline.alignment = BoxContainer.ALIGNMENT_CENTER
-	badge = _medal(headline, "", MINT, 26)
+	badge = _medal(headline, MINT, 26)
 	total = _label(headline, "", 38, INK)
 	gap = _label(result, "", 18, MUTED, true)
 	result.add_child(HSeparator.new())
 	for i in 5:
 		var row := _box(result, true)
 		var transition := i in [S.T1, S.T2]
-		var caption: String = ["Swim", "T1    /    Swim to bike", "Bike", "T2    /    Bike to run", "Run"][i]
+		var caption: String = ["stage.swim", "results.t1", "stage.bike", "results.t2", "stage.run"][i]
 		var heading := _label(row, caption, 18 if transition else 21, MUTED if transition else INK)
 		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		times.append(_label(row, "", 20, MUTED if transition else MINT))
@@ -330,9 +406,9 @@ func _build_results() -> void:
 	saved = _label(box, "", 22, INK, true)
 	improvement = _label(box, "", 19, MINT, true)
 	var buttons := _box(box, true)
-	replay = _button(buttons, "Play Again", start_requested.emit, true)
+	replay = _button(buttons, "results.replay", start_requested.emit, true)
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(buttons, "Title", GameState.set_state.bind("MENU"))
+	_button(buttons, "pause.title", GameState.set_state.bind("MENU"))
 
 func _standings() -> void:
 	# Keep the simulation roster in ID order. Its ranks already include tie breaks.
@@ -353,53 +429,52 @@ func _standings() -> void:
 		podium.add_child(panel)
 		var row := _box(panel, true)
 		var ink := DARK if player else INK
-		_label(row, _ordinal(racer.rank), 19, ink).custom_minimum_size.x = 42
-		var athlete := _label(row, "YOU" if player else racer.profile, 19, ink)
+		var rank := _label(row, "", 19, ink)
+		rank.text = I18n.ordinal(racer.rank)
+		rank.custom_minimum_size.x = 58
+		var athlete := _label(row, "", 19, ink)
+		athlete.text = I18n.racer_name(racer.id)
 		athlete.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var status := "%d m left" % ceili(C.START[S.FINISH] - racer.progress_m)
+		var status := I18n.t("results.left", [ceili(C.START[S.FINISH] - racer.progress_m)])
 		if racer.finish_ticks != null:
 			status = _time(racer.finish_ticks)
-		_label(row, status, 19, ink if racer.finish_ticks != null else MUTED)
+		_label(row, "", 19, ink if racer.finish_ticks != null else MUTED).text = status
 
 func _finish(result: Dictionary) -> void:
+	last_result = result
 	_standings()
-	finish_rank.text = "%s   /   %s of 6" % ["FINISH" if GameState.race.eligible else "PREVIEW", _ordinal(result.place)]
+	var heading := I18n.t("results.finish" if GameState.race.eligible else "results.preview")
+	finish_rank.text = I18n.t("results.rank", [heading, I18n.ordinal(result.place)])
 	total.text = _time(result.ticks)
 	var medal := C.medal(result.ticks)
-	badge.text = medal.to_upper()
+	badge.text = I18n.t("medal." + medal.to_lower()).to_upper()
 	badge.add_theme_color_override("font_color", MEDALS[medal])
 	badge.get_parent().get_child(0).queue_redraw()
-	gap.text = "Fastest medal earned"
+	gap.text = I18n.t("results.fastest")
 	for limit in C.MEDAL_TICKS:
 		if result.ticks > limit:
-			gap.text = "%s to %s" % [_time(result.ticks-limit), C.medal(limit)]
+			gap.text = I18n.t("results.gap", [_time(result.ticks-limit), I18n.t("medal." + C.medal(limit).to_lower())])
 	for i in 5:
 		times[i].text = _time(result.splits[i])
 	saved.text = _best()
 	improvement.visible = GameState.race.eligible and (result.new_pb or result.previous_pb != null)
-	improvement.text = "New personal best!" if result.new_pb else ""
+	improvement.text = I18n.t("pb.new") if result.new_pb else ""
 	if result.previous_pb != null:
 		var difference: float = (result.ticks-int(result.previous_pb))/float(C.HZ)
-		improvement.text += "   Previous PB   %s     %+.3f s" % [_time(result.previous_pb), difference]
+		improvement.text += I18n.t("pb.previous", [_time(result.previous_pb), difference])
 		improvement.add_theme_color_override("font_color", AMBER if difference > 0 else MINT)
 	else:
 		improvement.add_theme_color_override("font_color", MINT)
 
 func _best() -> String:
-	var pb := "No finish yet" if GameState.pb_ticks == null else "Personal best    " + _time(GameState.pb_ticks)
-	return pb + ("    •    Session only" if GameState.session_only else "")
+	var pb := I18n.t("pb.none") if GameState.pb_ticks == null else I18n.t("pb.best", [_time(GameState.pb_ticks)])
+	return pb + (I18n.t("pb.session") if GameState.session_only else "")
 
 func _time(ticks: int) -> String:
 	var ms := roundi(ticks*1000.0/C.HZ)
-	return "%d:%02d.%03d" % [floori(ms/60000.0), floori(ms/1000.0)%60, ms%1000]
-
-func _ordinal(rank: int) -> String:
-	return str(rank) + ["", "st", "nd", "rd", "th", "th", "th"][rank]
+	return I18n.t("hud.time", [floori(ms/60000.0), floori(ms/1000.0)%60, ms%1000])
 
 func show_phase(state: String) -> void:
-	if volume_dirty:
-		GameState.save_data()
-		volume_dirty = false
 	edges.visible = false
 	title.visible = state == "MENU"
 	pause.visible = state == "PAUSED"
@@ -409,6 +484,7 @@ func show_phase(state: String) -> void:
 		best.text = _best()
 		start.grab_focus()
 	elif pause.visible:
+		_settings()
 		resume.grab_focus()
 	elif results.visible:
 		replay.grab_focus()
@@ -426,18 +502,23 @@ func _pickup(id: int, _index: int) -> void:
 func present(race: RaceSimulation.RaceState, target: int) -> void:
 	if not hud.visible:
 		return
+	last_target = target
+	_update_hud(race, target)
+
+func _update_hud(race: RaceSimulation.RaceState, target: int) -> void:
 	var p := race.player
-	place.text = "%s  /  6" % _ordinal(p.rank)
-	stage.text = "%s%s   •   %d m" % ["" if race.eligible else "Preview  ", C.STAGES[p.stage], p.progress_m]
+	place.text = I18n.t("hud.place", [I18n.ordinal(p.rank)])
+	var prefix := "" if race.eligible else I18n.t("hud.preview")
+	stage.text = I18n.t("hud.stage", [prefix, I18n.stage_name(p.stage), p.progress_m])
 	elapsed.text = _time(race.elapsed_ticks)
-	split.text = "Split   " + _time(p.stage_ticks)
+	split.text = I18n.t("hud.split", [_time(p.stage_ticks)])
 	if p.stage_ticks < 120 and p.stage > 0:
-		split.text = C.STAGES[p.stage-1] + "   " + _time(p.splits_ticks.back())
+		split.text = I18n.t("hud.last_split", [I18n.stage_name(p.stage-1), _time(p.splits_ticks.back())])
 	delta_pb.text = _pb_delta(p, race.elapsed_ticks)
 	ribbon.race = race
 	ribbon.queue_redraw()
 	countdown_panel.visible = race.elapsed_ticks < 45
-	countdown.text = str(ceili(race.countdown_ticks/float(C.HZ))) if race.countdown_ticks else "GO"
+	countdown.text = I18n.t("hud.countdown", [ceili(race.countdown_ticks/float(C.HZ))]) if race.countdown_ticks else I18n.t("hud.go")
 	lower.visible = p.stage not in [S.T1, S.T2]
 	transition_panel.visible = not lower.visible
 	_feedback(p, race.elapsed_ticks)
@@ -445,9 +526,10 @@ func present(race: RaceSimulation.RaceState, target: int) -> void:
 		qte.player = p
 		qte.queue_redraw()
 		return
-	speed.text = "%.1f m/s    •    %s" % [p.speed_mps, C.Effort.keys()[p.effort].capitalize()]
-	heart.text = "%d bpm   /   Z%d   %s" % [p.hr_bpm, p.zone, ADVICE[p.zone]]
-	stamina.text = "%s    %d / 100" % ["Low stamina" if p.stamina < 30 else "Stamina", p.stamina]
+	var effort := I18n.t("effort." + C.Effort.keys()[p.effort].to_lower())
+	speed.text = I18n.t("hud.speed", [p.speed_mps, effort])
+	heart.text = I18n.t("hud.heart", [p.hr_bpm, p.zone, I18n.t("zone.%d" % p.zone)])
+	stamina.text = I18n.t("hud.gauge", [I18n.t("hud.low" if p.stamina < 30 else "hud.stamina"), p.stamina])
 	stamina.add_theme_color_override("font_color", AMBER if p.stamina < 30 else INK)
 	gauge.max_value = 18 if p.bonked else 100
 	gauge.value = p.stamina
@@ -455,24 +537,24 @@ func present(race: RaceSimulation.RaceState, target: int) -> void:
 	tactic.text = _tactics(p, target)
 	terrain.text = _conditions(p, race.elapsed_ticks)
 	if p.bonked:
-		stamina.text = "Recovery    %d / 18" % p.stamina
-		beat.text = "BONK    /    Recover to 18"
-		tactic.text = "Keep steering while stamina refills"
+		stamina.text = I18n.t("hud.recovery", [p.stamina])
+		beat.text = I18n.t("hud.bonk")
+		tactic.text = I18n.t("hud.steer")
 	beat.add_theme_color_override("font_color", AMBER if p.bonked else MINT)
 
 func _pb_delta(p: RacerState, ticks: int) -> String:
 	if not GameState.ghost or not GameState.race or not GameState.race.eligible:
-		return "PB    —"
+		return I18n.t("pb.missing")
 	var reference := GameState.ghost.reference_ticks(p.stage, p.progress_m)
 	if not is_finite(reference) or reference < 0:
-		return "PB    —"
-	return "PB    %+.2f s" % ((ticks-reference)/float(C.HZ))
+		return I18n.t("pb.missing")
+	return I18n.t("pb.delta", [(ticks-reference)/float(C.HZ)])
 
 func _feedback(p: RacerState, ticks: int) -> void:
 	var pulse := 0.5 - 0.5*cos(TAU*ticks/C.HZ)
 	kick.visible = p.stage == S.RUN and p.kick_active and not p.bonked
 	tactic.visible = not kick.visible
-	edges.visible = p.bonked or kick.visible
+	edges.visible = hud.visible and (p.bonked or kick.visible)
 	edges.color = Color("#ff253580") if p.bonked else Color(GOLD, 0.18 + 0.2*pulse)
 	arc.visible = p.stage == S.BIKE and not p.bonked and (p.draft_target_id > 0 or p.boost_ticks > 0)
 	tactic.add_theme_color_override("font_color", GOLD if arc.visible else INK)
@@ -508,39 +590,43 @@ func _rhythm(p: RacerState) -> String:
 	in_window = absi(left) <= C.WINDOW
 	rhythm_ring.visible = not p.bonked
 	rhythm_ring.queue_redraw()
-	var cue := "NOW" if in_window else "%.2f s" % (left/float(C.HZ))
-	var grade := "Slow down" if p.spam_ticks else p.rhythm_grade
-	return "%s     %s     %s" % ["W / S   Cadence" if p.stage == S.BIKE else "Space   Rhythm", cue, grade]
+	var cue := I18n.t("qte.now") if in_window else I18n.t("hud.timer", [left/float(C.HZ)])
+	var grade := ""
+	if p.spam_ticks:
+		grade = I18n.t("event.slow")
+	elif not p.rhythm_grade.is_empty():
+		grade = I18n.t("grade." + p.rhythm_grade.to_lower())
+	return I18n.t("hud.beat", [I18n.t("controls.bike" if p.stage == S.BIKE else "controls.rhythm"), cue, grade])
 
 func _tactics(p: RacerState, target: int) -> String:
 	if p.stage == S.SWIM:
-		return "A / D   Steer     W / S   Effort     Shift   Sprint"
+		return I18n.t("controls.swim")
 	if p.stage == S.RUN:
 		if p.kick_used:
-			return "Kick spent"
-		return "Shift / F   Kick   •   Requires 30 stamina" if p.progress_m >= C.KICK_M else "Kick at %d m" % C.KICK_M
+			return I18n.t("event.spent")
+		return I18n.t("controls.kick") if p.progress_m >= C.KICK_M else I18n.t("event.unlock", [C.KICK_M])
 	if p.boost_ticks:
-		return "Slingshot   %.1f s" % (p.boost_ticks/float(C.HZ))
+		return I18n.t("event.boost", [p.boost_ticks/float(C.HZ)])
 	if p.cooldown_ticks:
-		return "Cooldown   %.1f s" % (p.cooldown_ticks/float(C.HZ))
+		return I18n.t("event.cooldown", [p.cooldown_ticks/float(C.HZ)])
 	if p.charge_ticks == C.CHARGE:
-		return "Release or tap Shift to launch"
+		return I18n.t("controls.launch")
 	if p.draft_target_id > 0:
-		return "Drafting   %d%%" % floori(100.0*p.charge_ticks/C.CHARGE)
+		return I18n.t("event.drafting", [floori(100.0*p.charge_ticks/C.CHARGE)])
 	if target >= 0:
-		return "Hold Space / E to draft"
-	return "Follow a wheel   •   Hold Space / E to draft"
+		return I18n.t("controls.draft")
+	return I18n.t("event.follow")
 
 func _conditions(p: RacerState, ticks: int) -> String:
 	if p.stage == S.SWIM:
-		return "Current   %+.0f%%" % (p.current*100)
-	var detail := "Grade   %+.0f%%" % (p.grade*100) if p.stage == S.BIKE else "%d m remaining" % ceili(2000-p.progress_m)
+		return I18n.t("event.current", [p.current*100])
+	var detail := I18n.t("event.grade", [p.grade*100]) if p.stage == S.BIKE else I18n.t("event.remaining", [ceili(2000-p.progress_m)])
 	if p.launch_ticks:
-		detail += "    •    Fast start"
+		detail += I18n.t("event.fast_start")
 	for station in stations:
 		var distance := station.x-p.progress_m
 		if distance > 0 and distance <= 40:
-			detail += "    •    Aid %s  %d m" % ["left" if station.y < 0 else "right", ceili(distance)]
+			detail += I18n.t("event.aid", [I18n.t("event.left" if station.y < 0 else "event.right"), ceili(distance)])
 	if ticks < pickup_until:
-		detail += "    •    Aid collected"
+		detail += I18n.t("event.collected")
 	return detail

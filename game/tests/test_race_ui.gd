@@ -9,17 +9,20 @@ func check(label: String, passed: bool) -> void:
 func _podium(ui: CanvasLayer, race: RaceSimulation.RaceState) -> bool:
 	if ui.podium.get_child_count() != 7:
 		return false
-	var ordinals := ["1st", "2nd", "3rd", "4th", "5th", "6th"]
 	for i in 6:
 		var racer := race.racers[i]
 		if racer.id != i or racer.rank not in range(1, 7):
 			return false
 		var row: Node = ui.podium.get_child(racer.rank).get_child(0)
-		var status := "%d m left" % ceili(2000 - racer.progress_m)
+		var status := I18n.t("results.left", [ceili(2000 - racer.progress_m)])
 		if racer.finish_ticks != null:
 			status = ui._time(racer.finish_ticks)
-		if row.get_child(0).text != ordinals[racer.rank-1] or row.get_child(1).text != (
-			"YOU" if i == 0 else racer.profile) or row.get_child(2).text != status:
+		var rank: String = ["1st", "2nd", "3rd", "4th", "5th", "6th"][racer.rank-1]
+		var athlete := "YOU" if i == 0 else racer.profile
+		if I18n.language == "zh":
+			rank = "第%d名" % racer.rank
+			athlete = "你" if i == 0 else I18n.ZH["rival.%d" % i]
+		if row.get_child(0).text != rank or row.get_child(1).text != athlete or row.get_child(2).text != status:
 			return false
 	return true
 
@@ -81,7 +84,7 @@ func run(main: Node) -> Array:
 	check("t2", p.stage == S.T2 and ui.transition_panel.visible and not ui.arc.visible)
 	for i in 36:
 		GameState.step_race({"edges":["right"]} if i == 35 else {})
-	check("judgment", ui.qte.calls.has(0) and ui.qte.calls[0].caption.begins_with("PERFECT!"))
+	check("judgment", ui.qte.calls.has(0) and ui.qte.judgment_text(0).begins_with("PERFECT!"))
 	_preview(main)
 	check("run", p.stage == S.RUN and ui.lower.visible and ui.tactic.text.contains("1800"))
 	_preview(main)
@@ -114,10 +117,145 @@ func run(main: Node) -> Array:
 		await main.get_tree().process_frame
 		check("restart_%d" % i, main.find_children("*", "", true, false).size() == baseline
 			and GameState.race.countdown_ticks == 180 and not main.ghost_view)
+	await _settings(main)
 	main.set_physics_process(true)
 	GameState.set_state("MENU")
 	if FileAccess.file_exists(GameState.save_path):
 		DirAccess.remove_absolute(GameState.save_path)
 	GameState.save_path = original
 	GameState.load_save()
+	AudioManager.apply_master_volume(GameState.master_volume)
+	AudioManager.apply_bgm_volume(GameState.bgm_volume)
+	AudioManager.apply_sfx_volume(GameState.sfx_volume)
 	return checks
+
+func _bounds(ui: CanvasLayer, screen: String) -> void:
+	var window := ui.get_window()
+	var previous := window.size
+	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		window.size = resolution
+		await ui.get_tree().process_frame
+		await ui.get_tree().process_frame
+		var viewport := window.get_visible_rect()
+		var overflow := []
+		for node in ui.safe.find_children("*", "Control", true, false):
+			if not node.is_visible_in_tree():
+				continue
+			if not viewport.grow(1).encloses(node.get_global_rect()):
+				overflow.append(str(node.get_path()))
+		var name := "%s_%s_%d" % [screen, I18n.language, resolution.x]
+		check("bounds_" + name + str(overflow), overflow.is_empty())
+		if ui.title.visible:
+			check("start_hit_" + name, ui.start.get_global_rect().has_point(viewport.size * Vector2(0.5, 0.33))
+				and ui.title_language.get_global_rect().end.x <= viewport.end.x - 31)
+		if ui.hud.visible:
+			check("ribbon_" + name, ui.ribbon.size.x >= 500 and ui.ribbon.get_theme_default_font() == ui.ui_font)
+	window.size = previous
+
+func _settings(main: Node) -> void:
+	var ui: CanvasLayer = main.ui
+	GameState.set_state("MENU")
+	GameState.pb_ticks = 30
+	GameState.pb_splits_ticks = [6,6,6,6,6]
+	GameState.pb_trace = [[0,0,0,0],[6,300,0,1],[12,300,0,2],[18,1400,0,3],[24,1400,0,4],[30,2000,0,5]]
+	var trace: Array = JSON.parse_string(JSON.stringify(GameState.pb_trace))
+	await _bounds(ui, "title")
+	ui.title_language.grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	main.get_viewport().push_input(key)
+	check("title_switch", GameState.state == "MENU" and ui.start.text == "开始比赛"
+		and ui.best.text.contains("个人最佳") and main.get_node("Racers/Racer/Marker/Tag").text == "你")
+	await _bounds(ui, "title")
+	ui.start.pressed.emit()
+	check("zh_countdown", ui.countdown.text == "3" and ui.stage.text.contains("游泳")
+		and ui.place.text.contains("名") and ui.heart.text.contains("恢复"))
+	await _bounds(ui, "countdown")
+	GameState.set_state("PAUSED")
+	ui.pause_language.pressed.emit()
+	check("paused_countdown", GameState.race.countdown_ticks == 180 and ui.stage.text.contains("Swim")
+		and ui.countdown.text == "3" and ui.resume.has_focus())
+	ui.pause_language.pressed.emit()
+	ui.resume.pressed.emit()
+	for i in 181:
+		GameState.step_race()
+	main._present(0)
+	check("zh_go", ui.countdown.text == "出发" and ui.speed.text.contains("匀速")
+		and ui.beat.text.contains("跟拍") and ui.terrain.text.contains("水流"))
+	GameState.set_state("PAUSED")
+	var race := GameState.race
+	var distance := race.player.progress_m
+	var count: int = ui.pause.find_children("*", "", true, false).size()
+	await _bounds(ui, "pause")
+	ui.pause_language.grab_focus()
+	ui.pause_language.pressed.emit()
+	check("live_switch", ui.pause_language.has_focus() and ui.resume.text == "Resume"
+		and ui.stage.text.contains("Swim") and ui.countdown.text == "GO"
+		and main.ghost_view.get_node("Marker/Tag").text == "PB GHOST")
+	await _bounds(ui, "pause")
+	ui.pause_language.pressed.emit()
+	check("frozen", race == GameState.race and race.elapsed_ticks == 1 and race.player.progress_m == distance
+		and ui.pause.find_children("*", "", true, false).size() == count and ui.resume.text == "继续比赛"
+		and main.ghost_view.get_node("Marker/Tag").text == "PB 幽灵")
+	var sliders := [ui.volume, ui.bgm_volume, ui.sfx_volume]
+	var buses := ["Master", "BGM", "SFX"]
+	var trims := [0.0, AudioManager.BGM_TRIM_DB, AudioManager.SFX_TRIM_DB]
+	var expected := [GameState.master_volume, GameState.bgm_volume, GameState.sfx_volume]
+	for i in 3:
+		var slider: HSlider = sliders[i]
+		slider.grab_focus()
+		expected[i] = (i+1)*0.25
+		slider.value = expected[i]
+		var independent := slider.has_focus()
+		for j in 3:
+			var db := AudioServer.get_bus_volume_db(AudioServer.get_bus_index(buses[j]))
+			independent = independent and is_equal_approx(db, trims[j] + linear_to_db(expected[j]))
+		check("slider_" + buses[i], independent)
+	ui.ghost_toggle.pressed.emit()
+	await main.get_tree().process_frame
+	check("ghost_hidden", not main.ghost_view and ui.ghost_toggle.text.ends_with("关"))
+	GameState.language = "en"
+	GameState.ghost_enabled = true
+	GameState.master_volume = 1
+	GameState.bgm_volume = 1
+	GameState.sfx_volume = 1
+	GameState.load_save()
+	check("preferences_reload", I18n.language == "zh" and not GameState.ghost_enabled
+		and [GameState.master_volume, GameState.bgm_volume, GameState.sfx_volume] == expected
+		and GameState.pb_ticks == 30 and GameState.pb_trace == trace and GameState.pb_splits_ticks == [6,6,6,6,6])
+	ui.resume.pressed.emit()
+	_preview(main)
+	check("zh_t1", ui.split.text.contains("游泳") and ui.transition_panel.visible)
+	await _bounds(ui, "transition")
+	_preview(main)
+	check("zh_bike", ui.stage.text.contains("骑行") and ui.beat.text.contains("踩准节拍"))
+	await _bounds(ui, "bike")
+	var rider := RacerState.new()
+	rider.stage = S.BIKE
+	rider.progress_m = 530
+	rider.draft_target_id = 1
+	rider.charge_ticks = 60
+	check("zh_draft", ui._tactics(rider, 1).contains("跟骑蓄力") and ui._conditions(rider, 0).contains("补给"))
+	rider.boost_ticks = 60
+	check("zh_slingshot", ui._tactics(rider, -1).contains("加速超车"))
+	_preview(main)
+	for i in 36:
+		GameState.step_race({"edges":["right"]} if i == 35 else {})
+	main._present(0)
+	GameState.set_state("PAUSED")
+	check("zh_t2", ui.split.text.contains("骑行") and ui.qte.judgment_text(0).contains("完美"))
+	ui.pause_language.pressed.emit()
+	check("qte_refresh", ui.qte.judgment_text(0).contains("PERFECT") and race.player.stage_ticks == 36)
+	ui.pause_language.pressed.emit()
+	ui.resume.pressed.emit()
+	_preview(main)
+	check("zh_run", ui.stage.text.contains("跑步") and ui.tactic.text.contains("冲刺"))
+	_preview(main)
+	_preview(main)
+	check("zh_results", ui.replay.has_focus() and ui.finish_rank.text.contains("预览")
+		and ui.badge.text == I18n.t("medal." + race.medal.to_lower()) and _podium(ui, race))
+	await _bounds(ui, "results")
+	GameState.language = "en"
+	check("results_refresh", _podium(ui, race) and ui.replay.has_focus())
+	await _bounds(ui, "results")

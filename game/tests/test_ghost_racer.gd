@@ -124,6 +124,7 @@ func _restart(main: Node) -> void:
 	main._clear_ghost()
 	var listeners := I18n.language_changed.get_connections().size()
 	var children := main.get_child_count()
+	var descendants := main.find_children("*", "", true, false).size()
 	var released := true
 	for i in 3:
 		main._on_restart_pressed()
@@ -131,6 +132,7 @@ func _restart(main: Node) -> void:
 			GameState.step_race()
 		main._present(0.0)
 		var view = main.ghost_view
+		var playback := weakref(GameState.ghost) as WeakRef
 		var suit = view.skeleton.get_node("AthleteMesh")
 		var tint: WeakRef = weakref(suit.get_active_material(0))
 		var before: Transform3D = view.transform
@@ -142,10 +144,17 @@ func _restart(main: Node) -> void:
 		released = released and GameState.race.elapsed_ticks == 15 and view.transform == before \
 			and main.get_node("Racers").get_child_count() == 6 and main.get_node("PBGhost") == view \
 			and tint.get_ref().albedo_color.a < 1 and suit.mesh.surface_get_material(0).albedo_color.a == 1
-		if i == 2:
-			GameState.set_state("MENU")
-		else:
-			main._on_restart_pressed()
+		GameState.set_state("PAUSED")
+		var action := "pause.title" if i == 2 else "pause.restart"
+		for button in main.ui.pause.find_children("*", "Button", true, false):
+			if button.text == I18n.t(action):
+				button.pressed.emit()
+				break
+		var reset := GameState.state == "MENU" and not GameState.race and not GameState.ghost
+		if i != 2:
+			reset = GameState.state == "COUNTDOWN" and GameState.race.countdown_ticks == 180 and GameState.ghost != null
+		check("control_release_%d" % i, reset and playback.get_ref() == null
+			and main.find_children("*", "", true, false).size() == descendants)
 		released = released and not is_instance_valid(view) and tint.get_ref() == null \
 			and I18n.language_changed.get_connections().size() == listeners and main.get_child_count() == children
 	check("pause_restart_menu_release", released)

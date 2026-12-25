@@ -77,6 +77,14 @@ func _round_trip() -> void:
 		and GameState.pb_ticks == 30 and GameState.pb_trace == JSON.parse_string(JSON.stringify(trace))
 		and GameState.pb_splits_ticks == payload.pb_splits_ticks and not GameState.ghost_enabled
 		and GameState.master_volume == 0.25 and GameState.sfx_volume == 0.5 and GameState.bgm_volume == 0.75)
+	changes.clear()
+	for lang in ["en", "zh", "en", "zh"]:
+		I18n.set_language(lang)
+		GameState.load_save()
+		payload.language = lang
+		check("persist_%d" % changes.size(), I18n.language == lang
+			and GameState._read(path) == JSON.parse_string(JSON.stringify(payload)))
+	check("one_event_per_switch", changes == ["en", "zh", "en", "zh"])
 	I18n.language_changed.disconnect(capture)
 	DirAccess.remove_absolute(path)
 	GameState.save_path = original

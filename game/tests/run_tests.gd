@@ -6,16 +6,18 @@ func _ready() -> void:
 	# Stopped voices can still be owned by the mixer after players detach.
 	var streams := AudioManager.MUSIC.values() + AudioManager._effects.values()
 	var baseline := _stream_refs(streams)
+	var listeners := _listeners()
 	var results: Array
 	if "--audio-only" in OS.get_cmdline_user_args():
 		results = await preload("res://tests/test_audio_manager.gd").new().run()
 	else:
 		results = await _run_all()
 
-	var passed := results.all(func(result): return result.passed)
 	# Cross a complete frame for deferred calls and queued node deletion.
 	await get_tree().process_frame
 	await get_tree().process_frame
+	results.append({"name": "autoload_connections_released", "passed": _listeners() == listeners})
+	var passed := results.all(func(result): return result.passed)
 	var deadline := Time.get_ticks_msec() + 5000
 	while _stream_refs(streams) != baseline:
 		if Time.get_ticks_msec() >= deadline:
@@ -26,6 +28,13 @@ func _ready() -> void:
 	var summary := {"passed": passed, "total": results.size(), "cases": results}
 	print("SMITHARNESS_TESTS_JSON: " + JSON.stringify(summary))
 	get_tree().quit(0 if passed else 1)
+
+func _listeners() -> Array:
+	var counts := []
+	for source in [GameState, I18n, AudioManager]:
+		for entry in source.get_script().get_script_signal_list():
+			counts.append(source.get_signal_connection_list(entry.name).size())
+	return counts
 
 func _stream_refs(streams: Array) -> Array:
 	return streams.map(func(stream: AudioStream): return stream.get_reference_count())

@@ -117,6 +117,7 @@ func run(main: Node) -> Array:
 		await main.get_tree().process_frame
 		check("restart_%d" % i, main.find_children("*", "", true, false).size() == baseline
 			and GameState.race.countdown_ticks == 180 and not main.ghost_view)
+	await _qa_clicks(main)
 	await _settings(main)
 	main.set_physics_process(true)
 	GameState.set_state("MENU")
@@ -215,6 +216,21 @@ func _settings(main: Node) -> void:
 	ui.ghost_toggle.pressed.emit()
 	await main.get_tree().process_frame
 	check("ghost_hidden", not main.ghost_view and ui.ghost_toggle.text.ends_with("关"))
+	var listeners := I18n.language_changed.get_connections().size()
+	var nodes := main.find_children("*", "", true, false).size()
+	for i in 3:
+		ui.ghost_toggle.pressed.emit()
+		await main.get_tree().process_frame
+		var view: Node = main.ghost_view
+		check("paused_ghost_on_%d" % i, is_instance_valid(view)
+			and view.get_node("Marker/Tag").text == "PB 幽灵"
+			and I18n.language_changed.get_connections().size() == listeners + 1)
+		ui.ghost_toggle.pressed.emit()
+		await main.get_tree().process_frame
+		check("paused_ghost_off_%d" % i, not is_instance_valid(view) and not main.ghost_view
+			and main.find_children("*", "", true, false).size() == nodes
+			and I18n.language_changed.get_connections().size() == listeners
+			and GameState.race == race and race.elapsed_ticks == 1)
 	GameState.language = "en"
 	GameState.ghost_enabled = true
 	GameState.master_volume = 1
@@ -259,3 +275,66 @@ func _settings(main: Node) -> void:
 	GameState.language = "en"
 	check("results_refresh", _podium(ui, race) and ui.replay.has_focus())
 	await _bounds(ui, "results")
+
+# Use logical viewport coordinates, matching click_rel in the browser script.
+func _click(ui: CanvasLayer, x: float, y: float) -> void:
+	var viewport := ui.get_viewport()
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = viewport.get_visible_rect().size * Vector2(x, y)
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		viewport.push_input(event, true)
+
+func _qa_clicks(main: Node) -> void:
+	var ui: CanvasLayer = main.ui
+	var window := ui.get_window()
+	var previous := window.size
+	GameState.set_state("MENU")
+	var listeners := I18n.language_changed.get_connections().size()
+	var nodes := main.find_children("*", "", true, false).size()
+	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		var suffix := "_%d" % resolution.x
+		window.size = resolution
+		await main.get_tree().process_frame
+		await main.get_tree().process_frame
+		_click(ui, 0.925, 0.075)
+		check("qa_title_zh" + suffix, ui.title.visible and ui.start.text == "开始比赛")
+		_click(ui, 0.925, 0.075)
+		check("qa_title_en" + suffix, ui.title.visible and ui.start.text == I18n.EN["title.start"])
+		_click(ui, 0.5, 0.33)
+		check("qa_start" + suffix, GameState.state == "COUNTDOWN" and GameState.race != null)
+		if not GameState.race:
+			break
+		for tick in 210:
+			GameState.step_race()
+		var race := GameState.race
+		GameState.set_state("PAUSED")
+		await main.get_tree().process_frame
+		await main.get_tree().process_frame
+		_click(ui, 0.5, 0.666)
+		_click(ui, 0.5, 0.588)
+		for y in [0.355, 0.433, 0.510]:
+			_click(ui, 0.587, y)
+		var data := GameState._read(GameState.save_path)
+		check("qa_pause_zh" + suffix, ui.pause.visible and ui.resume.text == "继续比赛"
+			and ui.ghost_toggle.text.ends_with("关") and data.language == "zh" and not data.ghost_enabled
+			and [data.master_volume, data.bgm_volume, data.sfx_volume] == [0.5, 0.5, 0.5])
+		_click(ui, 0.647, 0.355)
+		_click(ui, 0.678, 0.433)
+		_click(ui, 0.678, 0.510)
+		_click(ui, 0.5, 0.588)
+		_click(ui, 0.5, 0.666)
+		GameState.load_save()
+		check("qa_restored" + suffix, GameState.language == "en" and GameState.ghost_enabled
+			and is_equal_approx(GameState.master_volume, 0.85) and GameState.bgm_volume == 1
+			and GameState.sfx_volume == 1 and race == GameState.race and race.elapsed_ticks == 30)
+		ui.resume.pressed.emit()
+		GameState.set_state("PAUSED")
+		await main.get_tree().process_frame
+		_click(ui, 0.5, 0.822)
+		await main.get_tree().process_frame
+		check("qa_menu" + suffix, GameState.state == "MENU" and not GameState.race and ui.start.has_focus()
+			and I18n.language_changed.get_connections().size() == listeners
+			and main.find_children("*", "", true, false).size() == nodes)
+	window.size = previous
